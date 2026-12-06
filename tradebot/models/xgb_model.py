@@ -28,6 +28,7 @@ from sklearn.metrics import accuracy_score, classification_report
 from sklearn.feature_selection import SelectKBest, f_classif, RFE
 from sklearn.calibration import CalibratedClassifierCV
 from tradebot.config import Config
+from tradebot.features.features import relative_price_levels
 
 from tradebot.logging_setup import setup_module_logger
 logger = setup_module_logger("XGB_Model", Config.LOG_FILE, console_color="\033[96m")
@@ -60,7 +61,9 @@ def engineer_lagged_features(df: pd.DataFrame, lags: list = None) -> pd.DataFram
     if lags is None:
         lags = [1, 3, 5]
 
-    df_out = df.copy()
+    # raw prices let the trees learn the price band of the training months (the BUY bias); backtest on 2025 EURUSD:
+    # -0.16R → -0.04R a trade. Every XGB path (training, live predict, backtest) passes through here.
+    df_out = relative_price_levels(df) if {'close', 'ATR'} <= set(df.columns) else df.copy()
     new_features = {}
 
     # الـ features اللي بنعمل لها lag — أهم الـ indicators

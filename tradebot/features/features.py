@@ -588,7 +588,7 @@ def feature_engineering_pipeline(df: pd.DataFrame, df_confirm=None, df_trend=Non
 
 
 # =========================================
-# PRICE LEVELS → DISTANCES (experiment, see scripts/backtest.py --relative-prices)
+# PRICE LEVELS → DISTANCES (applied to every XGB input in xgb_model.engineer_lagged_features)
 # =========================================
 
 PRICE_LEVEL_COLS = [

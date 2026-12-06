@@ -46,7 +46,11 @@ def fetch_day(symbol: str, day: pd.Timestamp, tries: int = 7, cache: Path = None
     if hit and hit.exists():
         raw = hit.read_bytes()
     else:
-        raw = _download(url, tries)
+        try:
+            raw = _download(url, tries)
+        except OSError as e:  # skip, don't cache: a rerun picks the day up again
+            print(f"skipped {day:%Y-%m-%d} ({e}); rerun to fill it in")
+            return pd.DataFrame()
         time.sleep(1)  # the feed blocks bursts for a while; one request a second keeps it answering
         if hit:
             hit.write_bytes(raw)

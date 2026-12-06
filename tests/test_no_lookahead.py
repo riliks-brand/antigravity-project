@@ -59,3 +59,16 @@ def test_whole_feature_pipeline_ignores_future_candles():
         common = part.index.intersection(full.index)
         assert len(common) > 500
         pd.testing.assert_frame_equal(part.loc[common, cols], full.loc[common, cols], check_exact=False, rtol=1e-7)
+
+
+def test_xgb_inputs_carry_no_raw_prices():
+    import numpy as np, pandas as pd
+    from tradebot.models.xgb_model import engineer_lagged_features
+    idx = pd.date_range("2025-01-01", periods=50, freq="5min")
+    close = pd.Series(1.10 + np.arange(50) * 1e-4, index=idx)
+    df = pd.DataFrame({"close": close, "open": close - 1e-4, "high": close + 2e-4, "low": close - 3e-4,
+                       "EMA_50": close - 5e-4, "ATR": 1e-3, "RSI": 50.0}, index=idx)
+    out = engineer_lagged_features(df)
+    assert "close" not in out and "close_lag1" not in out
+    assert np.allclose(out["EMA_50"], -0.5) and np.allclose(out["high"], 0.2)
+    assert "close" in df  # the caller's frame (used for SL/TP and OB levels) is untouched
