@@ -26,3 +26,9 @@ active_trades.json
 .hypothesis/
 .idea/
 .DS_Store
+
+# Runtime output (stays on the machine, not in git)
+*.csv
+*.log
+restart_log.txt
+active_trades.json
