@@ -25,9 +25,9 @@ import os
 import csv
 import datetime
 import logging
-from antigravity.config import Config
+from tradebot.config import Config
 
-from antigravity.logging_setup import setup_module_logger
+from tradebot.logging_setup import setup_module_logger
 logger = setup_module_logger("Ensemble", Config.LOG_FILE, console_color="\033[92m")
 
 

@@ -17,17 +17,17 @@ Features:
 import pandas as pd
 import numpy as np
 import logging
-from antigravity.config import Config
+from tradebot.config import Config
 from ta.momentum import RSIIndicator, ROCIndicator
 from ta.trend import MACD, ADXIndicator, EMAIndicator
 from ta.volatility import BollingerBands, AverageTrueRange
 
 # Phase 1: PDF Vision Layer — Advanced Detectors
-from antigravity.features.candles import add_candlestick_patterns
-from antigravity.features.pattern_detector import add_chart_patterns
-from antigravity.features.divergence import add_divergence_features
+from tradebot.features.candles import add_candlestick_patterns
+from tradebot.features.pattern_detector import add_chart_patterns
+from tradebot.features.divergence import add_divergence_features
 
-from antigravity.logging_setup import setup_module_logger
+from tradebot.logging_setup import setup_module_logger
 logger = setup_module_logger("Features", Config.LOG_FILE, console_color="\033[95m")
 
 

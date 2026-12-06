@@ -27,9 +27,9 @@ import joblib
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import RobustScaler
 from sklearn.metrics import accuracy_score, classification_report
-from antigravity.config import Config
+from tradebot.config import Config
 
-from antigravity.logging_setup import setup_module_logger
+from tradebot.logging_setup import setup_module_logger
 logger = setup_module_logger("RF_Model", Config.LOG_FILE, console_color="\033[93m")
 
 # Model persistence

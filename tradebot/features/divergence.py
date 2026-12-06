@@ -33,6 +33,12 @@ def _find_valleys(series: np.ndarray, order: int = 5) -> np.ndarray:
 # MAIN API: add_divergence_features()
 # =========================================
 
+def _delay(flags: np.ndarray, bars: int) -> np.ndarray:
+    out = np.zeros_like(flags)
+    out[bars:] = flags[:-bars]
+    return out
+
+
 def add_divergence_features(df: pd.DataFrame) -> pd.DataFrame:
     """
     Detects RSI divergences and adds them as features.
@@ -186,6 +192,11 @@ def add_divergence_features(df: pd.DataFrame) -> pd.DataFrame:
         # RSI makes Higher High
         if rsi_val_curr > rsi_val_prev:
             hidden_bear[idx_curr] = 1
+
+    # A swing at bar i needs `order` later bars to confirm it (and the RSI swing may sit 2 bars later),
+    # so a divergence is only known order + 2 bars after its swing. Flag it there, not on the swing bar.
+    delay = order + 2
+    bull_div, bear_div, hidden_bull, hidden_bear = (_delay(a, delay) for a in (bull_div, bear_div, hidden_bull, hidden_bear))
 
     # =========================================
     # Assign to DataFrame

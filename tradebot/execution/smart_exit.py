@@ -6,7 +6,7 @@ If counter-trend signals accumulate past a danger threshold, recommends
 early exit or tighter trailing stop to protect profits.
 
 Usage:
-    from antigravity.execution.smart_exit import evaluate_smart_exit
+    from tradebot.execution.smart_exit import evaluate_smart_exit
     should_exit, reason, danger = evaluate_smart_exit(trade_direction, processed_df, trade_info)
 """
 
@@ -16,9 +16,9 @@ import os
 import csv
 import datetime
 import logging
-from antigravity.config import Config
+from tradebot.config import Config
 
-from antigravity.logging_setup import setup_module_logger
+from tradebot.logging_setup import setup_module_logger
 logger = setup_module_logger("SmartExit", Config.LOG_FILE, console_color="\033[93m")
 
 

@@ -34,17 +34,17 @@ import MetaTrader5 as mt5
 from joblib import dump, load
 from pathlib import Path
 
-from antigravity.config import Config
-from antigravity.data.data_loader import fetch_mt5_ohlc
-from antigravity.features.features import feature_engineering_pipeline
-from antigravity.models.xgb_model import train_and_evaluate_xgb, engineer_lagged_features
-from antigravity.models.rf_model import RFModel
+from tradebot.config import Config
+from tradebot.data.data_loader import fetch_mt5_ohlc
+from tradebot.features.features import feature_engineering_pipeline
+from tradebot.models.xgb_model import train_and_evaluate_xgb, engineer_lagged_features
+from tradebot.models.rf_model import RFModel
 
 
 # ─────────────────────────────────────────
 # LOGGING — Rotating (preserves all lines)
 # ─────────────────────────────────────────
-from antigravity.logging_setup import configure_root_logger
+from tradebot.logging_setup import configure_root_logger
 configure_root_logger(
     log_file="train_multisymbol.log",
     level=logging.INFO,
@@ -107,7 +107,7 @@ SYMBOL_CONFIGS = {
 TRAIN_SYMBOLS = list(SYMBOL_CONFIGS.keys())
 
 # Model paths pattern: e.g. "xgb_model_EURUSD.joblib"
-from antigravity.models.model_registry import (  # one source for where models live
+from tradebot.models.model_registry import (  # one source for where models live
     _xgb_path as xgb_path, _xgb_scaler_path as xgb_scaler_path, _xgb_feat_path as xgb_features_path,
     _rf_path as rf_path, _rf_scaler_path as rf_scaler_path, _rf_feat_path as rf_features_path,
 )
@@ -232,7 +232,7 @@ def train_symbol(symbol: str, sym_cfg: dict) -> dict:
         logger.info("[%s] XGB saved (acc: %.2f%% WFV, time: %.1fs)", symbol, xgb_acc * 100, time.time() - t2)
 
         # XGBoost prediction distribution — use selected features directly
-        from antigravity.models.xgb_model import engineer_lagged_features
+        from tradebot.models.xgb_model import engineer_lagged_features
         df_lagged = engineer_lagged_features(df_processed).drop('Target', axis=1, errors='ignore')
         split_idx = int(len(df_lagged) * 0.8)
         df_test_xgb = df_lagged.iloc[split_idx:].fillna(0)
@@ -265,7 +265,7 @@ def train_symbol(symbol: str, sym_cfg: dict) -> dict:
         split = int(len(df_processed) * 0.8)
         df_test = df_processed.iloc[split:]
         if not df_test.empty and rf_engine.model is not None:
-            from antigravity.models.rf_model import engineer_rf_features
+            from tradebot.models.rf_model import engineer_rf_features
             rf_df = engineer_rf_features(df_test).drop('Target', axis=1, errors='ignore').fillna(0)
             # align columns
             for col in rf_engine.feature_names:
@@ -373,7 +373,7 @@ class RFModelSymbol:
         }
 
     def train(self, df_full: pd.DataFrame) -> float:
-        from antigravity.models.rf_model import engineer_rf_features
+        from tradebot.models.rf_model import engineer_rf_features
         from sklearn.ensemble import RandomForestClassifier
         from sklearn.metrics import accuracy_score
 
@@ -555,7 +555,7 @@ HOW TO INTEGRATE IN main.py / ensemble_engine.py
 
 ✅ ALREADY DONE (v4.0):
    ─────────────────────────────────────────
-   from antigravity.models.model_registry import ModelRegistry
+   from tradebot.models.model_registry import ModelRegistry
    registry = ModelRegistry()  # بيلود كل الـ models
 
    # في evaluation loop:
@@ -588,7 +588,7 @@ def main():
         logger.error("MT5 init failed. Make sure terminal is open.")
         return
 
-    from antigravity.config import Config
+    from tradebot.config import Config
     if not mt5.login(Config.LOGIN, password=Config.PASSWORD, server=Config.SERVER):
         logger.error("MT5 login failed: %s", mt5.last_error())
         mt5.shutdown()

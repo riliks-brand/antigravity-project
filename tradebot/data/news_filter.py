@@ -16,9 +16,9 @@ import os
 import json
 import logging
 import re
-from antigravity.config import Config
+from tradebot.config import Config
 
-from antigravity.logging_setup import setup_module_logger
+from tradebot.logging_setup import setup_module_logger
 logger = setup_module_logger("NewsFilter", Config.LOG_FILE, console_color="\033[91m")
 
 # Cache file for today's events

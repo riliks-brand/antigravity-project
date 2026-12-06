@@ -27,9 +27,9 @@ from sklearn.preprocessing import RobustScaler
 from sklearn.metrics import accuracy_score, classification_report
 from sklearn.feature_selection import SelectKBest, f_classif, RFE
 from sklearn.calibration import CalibratedClassifierCV
-from antigravity.config import Config
+from tradebot.config import Config
 
-from antigravity.logging_setup import setup_module_logger
+from tradebot.logging_setup import setup_module_logger
 logger = setup_module_logger("XGB_Model", Config.LOG_FILE, console_color="\033[96m")
 
 # Model persistence paths (generic — يتغيروا لو per-symbol)
@@ -666,6 +666,27 @@ def print_wfv_report(wfv_result: dict, symbol: str = ""):
 # MODEL
 # =========================================
 
+def build_xgb_classifier(scale_pos_weight: float) -> XGBClassifier:
+    """The one place the live model's hyper-parameters live (training and the backtester share it)."""
+    return XGBClassifier(
+        n_estimators=300,       # v6.1: Changed from 500 to match WFV
+        max_depth=4,
+        learning_rate=0.02,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        min_child_weight=30,    # v6.0: raised from 20 — more regularization
+        reg_alpha=0.2,          # v6.0: raised from 0.1 — stronger L1 penalty
+        reg_lambda=1.5,         # v6.0: raised from 1.0 — stronger L2 penalty
+        scale_pos_weight=scale_pos_weight,
+        max_delta_step=1,       # v6.0: NEW — limits extreme predictions
+        use_label_encoder=False,
+        eval_metric='logloss',
+        random_state=42,
+        n_jobs=-1,
+        verbosity=0,
+    )
+
+
 class XGBModel:
     """
     XGBoost model wrapper — بديل LSTM في الـ ensemble.
@@ -767,23 +788,7 @@ class XGBModel:
                        raw_spw, scale_pos_weight)
 
         # v6.1 FIX: Align n_estimators with WFV (300 instead of 500)
-        self.model = XGBClassifier(
-            n_estimators=300,       # v6.1: Changed from 500 to match WFV
-            max_depth=4,
-            learning_rate=0.02,
-            subsample=0.8,
-            colsample_bytree=0.8,
-            min_child_weight=30,    # v6.0: raised from 20 — more regularization
-            reg_alpha=0.2,          # v6.0: raised from 0.1 — stronger L1 penalty
-            reg_lambda=1.5,         # v6.0: raised from 1.0 — stronger L2 penalty
-            scale_pos_weight=scale_pos_weight,
-            max_delta_step=1,       # v6.0: NEW — limits extreme predictions
-            use_label_encoder=False,
-            eval_metric='logloss',
-            random_state=42,
-            n_jobs=-1,
-            verbosity=0,
-        )
+        self.model = build_xgb_classifier(scale_pos_weight)
 
         # Early stopping على الـ test set
         self.model.fit(

@@ -5,13 +5,14 @@ Automated multi-symbol MT5 trading bot (`EURUSD`, `GBPUSD`, `USDJPY`, `XAUUSD`, 
 ## Layout
 
 ```
-antigravity/         the bot as a package
+tradebot/            the bot as a package
   config.py          settings (secrets come from .env)
   data/              MT5 candles, macro context, news filter
   features/          indicators, multi-timeframe context, candle/chart patterns, divergence
   models/            XGBoost, Random Forest, model registry, ensemble voting
   execution/         MT5 orders, trade manager, smart exit, Telegram notifier
-scripts/             entry points: main (live bot), train_offline, monitor_xgb_fix, setup_telegram
+  backtest/          walk-forward signals + trade simulator with spread and commission
+scripts/             entry points: main (live bot), backtest, train_offline, monitor_xgb_fix, setup_telegram
 artifacts/           trained models (.joblib)
 docs/                project documentation and specs
 tests/               pytest suite (runs without MT5 off Windows)
@@ -26,9 +27,17 @@ tests/               pytest suite (runs without MT5 off Windows)
 
 ```powershell
 pytest tests/ -q                     # test suite
+python -m scripts.backtest --mt5 100000 --symbol EURUSD --spread 0.00012   # honest backtest (or --csv file)
 python -m scripts.monitor_xgb_fix    # prediction distribution report
 python -m scripts.train_offline      # retrain models (MT5 terminal open, Windows)
 python -m scripts.main               # live bot (or run_bot.ps1)
 ```
 
 Start with [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) for architecture, status and known bugs. The multi-timeframe look-ahead leak it lists is fixed; the trained models in `artifacts/` predate that fix and should be retrained.
+
+## Backtest before trusting any number
+
+`scripts/backtest.py` retrains the model walk-forward (it never sees the week it trades), fills at the next
+candle's open, pays the spread on entry and exit, counts a candle that touches both stop and target as a loss,
+and compares the result with random entries using the same exits. It replays the XGBoost signal only, not the
+RF vote or the live filters. Its VERDICT line says whether there is an edge after costs.

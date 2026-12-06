@@ -5,7 +5,7 @@ Loads and serves per-symbol XGBoost + RF models.
 Falls back to universal model if symbol model missing.
 
 Usage in main.py:
-    from antigravity.models.model_registry import ModelRegistry
+    from tradebot.models.model_registry import ModelRegistry
     registry = ModelRegistry()
     xgb_prob = registry.predict_xgb("XAUUSD", df_processed)
     rf_prob   = registry.predict_rf("XAUUSD", df_processed)
@@ -93,7 +93,7 @@ class ModelRegistry:
             return 0.5
 
         try:
-            from antigravity.models.xgb_model import engineer_lagged_features
+            from tradebot.models.xgb_model import engineer_lagged_features
             model    = self.xgb_models[key]
             scaler   = self.xgb_scalers[key]
             features = self.xgb_features[key]  # the 40 smart features
@@ -127,7 +127,7 @@ class ModelRegistry:
             return 0.5
 
         try:
-            from antigravity.models.rf_model import engineer_rf_features
+            from tradebot.models.rf_model import engineer_rf_features
             model    = self.rf_models[key]
             scaler   = self.rf_scalers[key]
             features = self.rf_features[key]
