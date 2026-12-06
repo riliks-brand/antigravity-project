@@ -21,3 +21,8 @@ training_curves.png
 
 *.log
 active_trades.json
+# Local tooling
+.venv/
+.hypothesis/
+.idea/
+.DS_Store

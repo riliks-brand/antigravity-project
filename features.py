@@ -217,11 +217,28 @@ def add_price_action_features(df: pd.DataFrame) -> pd.DataFrame:
 # MULTI-TIMEFRAME FEATURE INJECTION
 # =========================================
 
+def _bar_period(index: pd.Index) -> pd.Timedelta:
+    return pd.Series(index).diff().median()
+
+
+def _align_closed(htf: pd.DataFrame, primary_index: pd.Index) -> pd.DataFrame:
+    """
+    MT5 stamps a candle with its OPEN time. A higher-timeframe candle opened at T is only
+    known at T + its period, and a primary row is acted on at its own close. Aligning on
+    open times (the old ffill) let an M5 row see an M15/H1 candle that had not closed yet.
+    """
+    known = htf.copy()
+    known.index = known.index + _bar_period(htf.index)
+    out = known.reindex(primary_index + _bar_period(primary_index), method='ffill')
+    out.index = primary_index
+    return out
+
+
 def inject_mtf_features(df_primary: pd.DataFrame, df_confirm: pd.DataFrame,
                         df_trend: pd.DataFrame) -> pd.DataFrame:
     """
-    Injects higher-timeframe context into the primary (M5) DataFrame.
-    Uses forward-fill to align different timeframe data.
+    Injects higher-timeframe context into the primary (M5) DataFrame,
+    using only higher-timeframe candles that had closed by each M5 candle's close.
     """
     df = df_primary.copy()
 
@@ -234,9 +251,8 @@ def inject_mtf_features(df_primary: pd.DataFrame, df_confirm: pd.DataFrame,
             df_confirm['close'] > df_confirm['M15_EMA_50'], 1, -1
         )
 
-        # Reindex to M5 timeline with forward fill
         mtf_cols = ['M15_RSI', 'M15_EMA_50', 'M15_trend']
-        df_confirm_reindexed = df_confirm[mtf_cols].reindex(df.index, method='ffill')
+        df_confirm_reindexed = _align_closed(df_confirm[mtf_cols], df.index)
         df = pd.concat([df, df_confirm_reindexed], axis=1)
         logger.info("[MTF] Injected M15 features: %s", mtf_cols)
 
@@ -253,7 +269,7 @@ def inject_mtf_features(df_primary: pd.DataFrame, df_confirm: pd.DataFrame,
         df_trend['H1_ADX'] = adx_h1.adx()
 
         mtf_cols = ['H1_EMA_50', 'H1_EMA_200', 'H1_trend', 'H1_ADX']
-        df_trend_reindexed = df_trend[mtf_cols].reindex(df.index, method='ffill')
+        df_trend_reindexed = _align_closed(df_trend[mtf_cols], df.index)
         df = pd.concat([df, df_trend_reindexed], axis=1)
         logger.info("[MTF] Injected H1 features: %s", mtf_cols)
 

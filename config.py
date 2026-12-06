@@ -1,9 +1,12 @@
-﻿# config.py
+# config.py
 # Professional MT5 Trading Bot â€” Elite Configuration v3.1
 # Ensemble Edition (LSTM + Random Forest + Dynamic Voting)
 
 import MetaTrader5 as mt5
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class Config:
     # =========================================
@@ -16,9 +19,10 @@ class Config:
     # =========================================
     # MetaTrader 5 Credentials & Connection
     # =========================================
-    LOGIN = 5049001425
-    PASSWORD = "_sTcEx2i"
-    SERVER = "MetaQuotes-Demo"
+    # Secrets live in .env (see .env.example), never in code.
+    LOGIN = int(os.getenv("MT5_LOGIN", "0"))
+    PASSWORD = os.getenv("MT5_PASSWORD", "")
+    SERVER = os.getenv("MT5_SERVER", "MetaQuotes-Demo")
     MT5_PATH = r"C:\Program Files\MetaTrader 5\terminal64.exe"
 
     # =========================================
