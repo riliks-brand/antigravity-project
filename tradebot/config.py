@@ -5,7 +5,7 @@
 try:
     import MetaTrader5 as mt5
     TF_M5, TF_M15, TF_H1 = mt5.TIMEFRAME_M5, mt5.TIMEFRAME_M15, mt5.TIMEFRAME_H1
-except ImportError:  # MetaTrader5 is Windows-only; backtests from CSV run anywhere. Values are MT5's own.
+except Exception:  # no MT5 and no bridge running: backtests from CSV run anyway. Values are MT5's own.
     TF_M5, TF_M15, TF_H1 = 5, 15, 16385
 import os
 from dotenv import load_dotenv

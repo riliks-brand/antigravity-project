@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 import datetime
 import logging
+import tradebot  # noqa: F401  installs the MT5 bridge off Windows, before the import below
 import MetaTrader5 as mt5
 from joblib import dump, load
 from pathlib import Path

@@ -22,6 +22,7 @@ tests/               pytest suite (runs without MT5 off Windows)
 
 1. `pip install -r requirements.txt` (MetaTrader5 installs on Windows only).
 2. Copy `.env.example` to `.env` and fill in the MT5 login and Telegram values.
+3. macOS or Linux: the live bot reaches MT5 under Wine through a small bridge, see `docs/MAC_SETUP.md`. Everything else runs as is.
 
 ## Commands (run from the repository root)
 
