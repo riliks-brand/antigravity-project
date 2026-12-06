@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from features import _align_closed
+from antigravity.features.features import _align_closed
 
 
 def test_htf_values_only_after_close():

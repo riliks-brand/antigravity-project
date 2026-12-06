@@ -16,9 +16,9 @@ import MetaTrader5 as mt5
 import datetime
 import time
 import logging
-from config import Config
+from antigravity.config import Config
 
-from logging_setup import setup_module_logger
+from antigravity.logging_setup import setup_module_logger
 logger = setup_module_logger("DataLoader", Config.LOG_FILE, console_color="\033[92m")
 
 

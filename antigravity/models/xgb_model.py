@@ -27,15 +27,15 @@ from sklearn.preprocessing import RobustScaler
 from sklearn.metrics import accuracy_score, classification_report
 from sklearn.feature_selection import SelectKBest, f_classif, RFE
 from sklearn.calibration import CalibratedClassifierCV
-from config import Config
+from antigravity.config import Config
 
-from logging_setup import setup_module_logger
+from antigravity.logging_setup import setup_module_logger
 logger = setup_module_logger("XGB_Model", Config.LOG_FILE, console_color="\033[96m")
 
 # Model persistence paths (generic — يتغيروا لو per-symbol)
-XGB_MODEL_PATH = "xgb_model.joblib"
-XGB_SCALER_PATH = "xgb_scaler.joblib"
-XGB_FEATURES_PATH = "xgb_features.joblib"
+XGB_MODEL_PATH = "artifacts/xgb_model.joblib"
+XGB_SCALER_PATH = "artifacts/xgb_scaler.joblib"
+XGB_FEATURES_PATH = "artifacts/xgb_features.joblib"
 
 # عدد الـ features بعد الـ selection
 # v5.1: 50 → 80 — مع 99K candle عندنا بيانات كافية لـ features أكتر

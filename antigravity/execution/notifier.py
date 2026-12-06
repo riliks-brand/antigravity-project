@@ -17,9 +17,9 @@ import datetime
 import logging
 import threading
 from collections import deque
-from config import Config
+from antigravity.config import Config
 
-from logging_setup import setup_module_logger
+from antigravity.logging_setup import setup_module_logger
 logger = setup_module_logger("Notifier", Config.LOG_FILE, console_color="\033[96m")
 
 
@@ -29,7 +29,7 @@ logger = setup_module_logger("Notifier", Config.LOG_FILE, console_color="\033[96
 
 def _load_telegram_credentials():
     """Load bot token and chat ID from .env file."""
-    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), Config.TELEGRAM_ENV_FILE)
+    env_path = Config.TELEGRAM_ENV_FILE
 
     if not os.path.exists(env_path):
         return None, None

@@ -169,7 +169,7 @@ def main():
                 print("  ❌ Invalid Chat ID. Should be a number.")
 
     # --- Save ---
-    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    env_path = ".env"
     save_env_file(token, chat_id, env_path)
 
     # --- Test ---

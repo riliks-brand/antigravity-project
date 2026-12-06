@@ -15,9 +15,9 @@ import time
 import datetime
 import functools
 import logging
-from config import Config
+from antigravity.config import Config
 
-from logging_setup import setup_module_logger
+from antigravity.logging_setup import setup_module_logger
 logger = setup_module_logger("MT5Engine", Config.LOG_FILE, console_color="\033[94m")
 
 
@@ -242,7 +242,7 @@ def calculate_lot_size(symbol, sl_points, risk_multiplier=1.0):
     lot_size = round(float(lot_size), digits)
 
     # Apply Pacific session position size modifier (reduced liquidity)
-    from trade_manager import TradeManager
+    from antigravity.execution.trade_manager import TradeManager
     session = TradeManager.get_active_session()
     if session == "Pacific":
         size_modifier = getattr(Config, "PACIFIC_POSITION_SIZE_MODIFIER", 0.5)

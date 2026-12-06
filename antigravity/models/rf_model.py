@@ -27,14 +27,14 @@ import joblib
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import RobustScaler
 from sklearn.metrics import accuracy_score, classification_report
-from config import Config
+from antigravity.config import Config
 
-from logging_setup import setup_module_logger
+from antigravity.logging_setup import setup_module_logger
 logger = setup_module_logger("RF_Model", Config.LOG_FILE, console_color="\033[93m")
 
 # Model persistence
-RF_MODEL_PATH = "rf_model.joblib"
-RF_SCALER_PATH = "rf_scaler.joblib"
+RF_MODEL_PATH = "artifacts/rf_model.joblib"
+RF_SCALER_PATH = "artifacts/rf_scaler.joblib"
 
 
 # =========================================
@@ -179,8 +179,8 @@ class RFModel:
             try:
                 self.model = joblib.load(RF_MODEL_PATH)
                 self.scaler = joblib.load(RF_SCALER_PATH)
-                if os.path.exists("rf_features.joblib"):
-                    self.feature_names = joblib.load("rf_features.joblib")
+                if os.path.exists("artifacts/rf_features.joblib"):
+                    self.feature_names = joblib.load("artifacts/rf_features.joblib")
                 logger.info("[RF] Loaded saved model from disk with %d features.", len(self.feature_names))
             except Exception as e:
                 logger.warning("[RF] Failed to load saved model: %s", e)
@@ -191,7 +191,7 @@ class RFModel:
         try:
             joblib.dump(self.model, RF_MODEL_PATH)
             joblib.dump(self.scaler, RF_SCALER_PATH)
-            joblib.dump(self.feature_names, "rf_features.joblib")
+            joblib.dump(self.feature_names, "artifacts/rf_features.joblib")
             logger.info("[RF] Model saved to disk.")
         except Exception as e:
             logger.warning("[RF] Failed to save model: %s", e)

@@ -12,7 +12,7 @@ Features:
 - Encoding: UTF-8 (يدعم العربي والـ Unicode)
 
 Usage:
-    from logging_setup import setup_logger
+    from antigravity.logging_setup import setup_logger
     logger = setup_logger("MyModule", Config.LOG_FILE)
 """
 

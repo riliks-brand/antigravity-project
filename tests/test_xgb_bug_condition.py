@@ -113,7 +113,7 @@ def build_features_and_target(df: pd.DataFrame, symbol: str = "GBPUSD") -> pd.Da
     Uses the same pipeline as the production code (features.py) but only
     the core indicators that don't require MT5 or external data.
     """
-    from features import (
+    from antigravity.features.features import (
         add_technical_indicators,
         add_trend_features,
         add_momentum_features,
@@ -193,7 +193,7 @@ def prepare_data_for_unfixed_model(df_featured: pd.DataFrame):
     Prepare train/test splits using the same logic as prepare_tabular_data()
     but WITHOUT the v6.1 calibration split (unfixed: 80/20 train/test only).
     """
-    from xgb_model import engineer_lagged_features, TOP_K_FEATURES
+    from antigravity.models.xgb_model import engineer_lagged_features, TOP_K_FEATURES
 
     # Add lagged features
     df_lagged = engineer_lagged_features(df_featured)
@@ -434,7 +434,7 @@ def prepare_data_for_fixed_model(df_featured: pd.DataFrame):
       - 60% train / 20% calibration / 20% test (v6.1 three-way split)
       - Calibration set is UNSEEN during training
     """
-    from xgb_model import engineer_lagged_features, TOP_K_FEATURES
+    from antigravity.models.xgb_model import engineer_lagged_features, TOP_K_FEATURES
 
     # Add lagged features
     df_lagged = engineer_lagged_features(df_featured)

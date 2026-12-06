@@ -36,8 +36,8 @@ from xgboost import XGBClassifier
 from sklearn.preprocessing import RobustScaler
 from sklearn.feature_selection import SelectKBest, f_classif
 
-import xgb_model as xgbm
-from xgb_model import (
+import antigravity.models.xgb_model as xgbm
+from antigravity.models.xgb_model import (
     engineer_lagged_features,
     prepare_tabular_data,
     shap_feature_selection,
@@ -78,7 +78,7 @@ def make_featured_df(n: int = 6000, seed: int = 42, symbol: str = "GBPUSD") -> p
     Apply the full feature engineering pipeline to synthetic OHLCV data.
     Returns a DataFrame with all features + Target column.
     """
-    from features import (
+    from antigravity.features.features import (
         add_technical_indicators, add_trend_features, add_momentum_features,
         add_pivot_points, add_session_features, add_price_action_features,
         generate_target_column,
@@ -426,7 +426,7 @@ class TestModelPersistence:
         monkeypatch.setattr(xgbm, "XGB_SCALER_PATH",  str(tmp_path / "xgb_scaler.joblib"))
         monkeypatch.setattr(xgbm, "XGB_FEATURES_PATH", str(tmp_path / "xgb_features.joblib"))
 
-        from xgb_model import XGBModel
+        from antigravity.models.xgb_model import XGBModel
         xgb = XGBModel()
 
         # Manually set state
@@ -749,7 +749,7 @@ class TestRetrainingTriggers:
         monkeypatch.setattr(xgbm, "XGB_SCALER_PATH",   str(tmp_path / "xgb_scaler.joblib"))
         monkeypatch.setattr(xgbm, "XGB_FEATURES_PATH", str(tmp_path / "xgb_features.joblib"))
 
-        from xgb_model import XGBModel
+        from antigravity.models.xgb_model import XGBModel
         xgb = XGBModel()
         xgb.model = None  # force no model
         assert xgb.needs_retraining() is True
@@ -763,7 +763,7 @@ class TestRetrainingTriggers:
         monkeypatch.setattr(xgbm, "XGB_SCALER_PATH",   str(tmp_path / "xgb_scaler2.joblib"))
         monkeypatch.setattr(xgbm, "XGB_FEATURES_PATH", str(tmp_path / "xgb_features2.joblib"))
 
-        from xgb_model import XGBModel
+        from antigravity.models.xgb_model import XGBModel
         xgb = XGBModel()
         # Simulate a model exists but no train time recorded
         X, y = make_xy(n_rows=200, n_features=5)
@@ -781,7 +781,7 @@ class TestRetrainingTriggers:
         monkeypatch.setattr(xgbm, "XGB_SCALER_PATH",   str(tmp_path / "xgb_scaler3.joblib"))
         monkeypatch.setattr(xgbm, "XGB_FEATURES_PATH", str(tmp_path / "xgb_features3.joblib"))
 
-        from xgb_model import XGBModel
+        from antigravity.models.xgb_model import XGBModel
         xgb = XGBModel()
         X, y = make_xy(n_rows=200, n_features=5)
         xgb.model = XGBClassifier(n_estimators=5, verbosity=0).fit(X, y)

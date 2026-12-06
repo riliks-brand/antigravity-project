@@ -6,7 +6,7 @@ If counter-trend signals accumulate past a danger threshold, recommends
 early exit or tighter trailing stop to protect profits.
 
 Usage:
-    from smart_exit import evaluate_smart_exit
+    from antigravity.execution.smart_exit import evaluate_smart_exit
     should_exit, reason, danger = evaluate_smart_exit(trade_direction, processed_df, trade_info)
 """
 
@@ -16,9 +16,9 @@ import os
 import csv
 import datetime
 import logging
-from config import Config
+from antigravity.config import Config
 
-from logging_setup import setup_module_logger
+from antigravity.logging_setup import setup_module_logger
 logger = setup_module_logger("SmartExit", Config.LOG_FILE, console_color="\033[93m")
 
 
@@ -233,7 +233,7 @@ def get_tighten_atr_mult():
 def _log_evaluation(trade_info, direction, danger_score, should_exit, signals_str):
     """Log every non-zero evaluation to CSV for post-analysis."""
     try:
-        filepath = os.path.join(os.path.dirname(__file__), "smart_exit_log.csv")
+        filepath = "smart_exit_log.csv"
         file_exists = os.path.isfile(filepath)
 
         with open(filepath, "a", newline="", encoding="utf-8") as f:

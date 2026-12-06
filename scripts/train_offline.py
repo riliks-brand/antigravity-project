@@ -34,18 +34,17 @@ import MetaTrader5 as mt5
 from joblib import dump, load
 from pathlib import Path
 
-from config import Config
-from data_loader import fetch_mt5_ohlc
-from features import feature_engineering_pipeline
-from xgb_model import train_and_evaluate_xgb, engineer_lagged_features
-from rf_model import RFModel
+from antigravity.config import Config
+from antigravity.data.data_loader import fetch_mt5_ohlc
+from antigravity.features.features import feature_engineering_pipeline
+from antigravity.models.xgb_model import train_and_evaluate_xgb, engineer_lagged_features
+from antigravity.models.rf_model import RFModel
 
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 # ─────────────────────────────────────────
 # LOGGING — Rotating (preserves all lines)
 # ─────────────────────────────────────────
-from logging_setup import configure_root_logger
+from antigravity.logging_setup import configure_root_logger
 configure_root_logger(
     log_file="train_multisymbol.log",
     level=logging.INFO,
@@ -108,12 +107,10 @@ SYMBOL_CONFIGS = {
 TRAIN_SYMBOLS = list(SYMBOL_CONFIGS.keys())
 
 # Model paths pattern: e.g. "xgb_model_EURUSD.joblib"
-def xgb_path(symbol):          return f"xgb_model_{symbol}.joblib"
-def xgb_scaler_path(symbol):   return f"xgb_scaler_{symbol}.joblib"
-def xgb_features_path(symbol): return f"xgb_features_{symbol}.joblib"
-def rf_path(symbol):            return f"rf_model_{symbol}.joblib"
-def rf_scaler_path(symbol):     return f"rf_scaler_{symbol}.joblib"
-def rf_features_path(symbol):   return f"rf_features_{symbol}.joblib"
+from antigravity.models.model_registry import (  # one source for where models live
+    _xgb_path as xgb_path, _xgb_scaler_path as xgb_scaler_path, _xgb_feat_path as xgb_features_path,
+    _rf_path as rf_path, _rf_scaler_path as rf_scaler_path, _rf_feat_path as rf_features_path,
+)
 
 
 # ─────────────────────────────────────────
@@ -235,7 +232,7 @@ def train_symbol(symbol: str, sym_cfg: dict) -> dict:
         logger.info("[%s] XGB saved (acc: %.2f%% WFV, time: %.1fs)", symbol, xgb_acc * 100, time.time() - t2)
 
         # XGBoost prediction distribution — use selected features directly
-        from xgb_model import engineer_lagged_features
+        from antigravity.models.xgb_model import engineer_lagged_features
         df_lagged = engineer_lagged_features(df_processed).drop('Target', axis=1, errors='ignore')
         split_idx = int(len(df_lagged) * 0.8)
         df_test_xgb = df_lagged.iloc[split_idx:].fillna(0)
@@ -268,7 +265,7 @@ def train_symbol(symbol: str, sym_cfg: dict) -> dict:
         split = int(len(df_processed) * 0.8)
         df_test = df_processed.iloc[split:]
         if not df_test.empty and rf_engine.model is not None:
-            from rf_model import engineer_rf_features
+            from antigravity.models.rf_model import engineer_rf_features
             rf_df = engineer_rf_features(df_test).drop('Target', axis=1, errors='ignore').fillna(0)
             # align columns
             for col in rf_engine.feature_names:
@@ -376,7 +373,7 @@ class RFModelSymbol:
         }
 
     def train(self, df_full: pd.DataFrame) -> float:
-        from rf_model import engineer_rf_features
+        from antigravity.models.rf_model import engineer_rf_features
         from sklearn.ensemble import RandomForestClassifier
         from sklearn.metrics import accuracy_score
 
@@ -558,7 +555,7 @@ HOW TO INTEGRATE IN main.py / ensemble_engine.py
 
 ✅ ALREADY DONE (v4.0):
    ─────────────────────────────────────────
-   from model_registry import ModelRegistry
+   from antigravity.models.model_registry import ModelRegistry
    registry = ModelRegistry()  # بيلود كل الـ models
 
    # في evaluation loop:
@@ -569,169 +566,6 @@ HOW TO INTEGRATE IN main.py / ensemble_engine.py
    الـ ModelRegistry موجود في ملف model_registry.py
    اللي بيتعمل regenerate مع كل training run.
 """
-
-
-# ─────────────────────────────────────────
-# MODEL REGISTRY — يُشتغل في main.py
-# ─────────────────────────────────────────
-REGISTRY_CODE = '''"""
-model_registry.py — Elite Trading Bot v4.0 (XGBoost Edition)
-=============================================================
-Loads and serves per-symbol XGBoost + RF models.
-Falls back to universal model if symbol model missing.
-
-Usage in main.py:
-    from model_registry import ModelRegistry
-    registry = ModelRegistry()
-    xgb_prob = registry.predict_xgb("XAUUSD", df_processed)
-    rf_prob   = registry.predict_rf("XAUUSD", df_processed)
-"""
-
-import os
-import numpy as np
-import logging
-from joblib import load
-
-logger = logging.getLogger("ModelRegistry")
-
-SYMBOLS = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "US30", "BTCUSD"]
-
-def _xgb_path(sym):       return f"xgb_model_{sym}.joblib"
-def _xgb_scaler_path(sym): return f"xgb_scaler_{sym}.joblib"
-def _xgb_feat_path(sym):  return f"xgb_features_{sym}.joblib"
-def _rf_path(sym):         return f"rf_model_{sym}.joblib"
-def _rf_scaler_path(sym):  return f"rf_scaler_{sym}.joblib"
-def _rf_feat_path(sym):    return f"rf_features_{sym}.joblib"
-
-
-class ModelRegistry:
-
-    def __init__(self):
-        self.xgb_models   = {}   # symbol → XGBClassifier
-        self.xgb_scalers  = {}   # symbol → scaler (with selected_indices_)
-        self.xgb_features = {}   # symbol → feature list
-        self.rf_models    = {}   # symbol → RF model
-        self.rf_scalers   = {}   # symbol → scaler
-        self.rf_features  = {}   # symbol → feature list
-        self._load_all()
-
-    def _load_all(self):
-        for sym in SYMBOLS + ["universal"]:
-            # XGBoost
-            xp  = _xgb_path(sym)
-            xsp = _xgb_scaler_path(sym)
-            xfp = _xgb_feat_path(sym)
-            if os.path.exists(xp) and os.path.exists(xsp) and os.path.exists(xfp):
-                try:
-                    self.xgb_models[sym]   = load(xp)
-                    self.xgb_scalers[sym]  = load(xsp)
-                    self.xgb_features[sym] = load(xfp)
-                    logger.info("[Registry] Loaded XGB for %s", sym)
-                except Exception as e:
-                    logger.warning("[Registry] Failed to load XGB %s: %s", sym, e)
-
-            # RF
-            rp  = _rf_path(sym)
-            rsp = _rf_scaler_path(sym)
-            rfp = _rf_feat_path(sym)
-            if os.path.exists(rp) and os.path.exists(rsp) and os.path.exists(rfp):
-                try:
-                    self.rf_models[sym]   = load(rp)
-                    self.rf_scalers[sym]  = load(rsp)
-                    self.rf_features[sym] = load(rfp)
-                    logger.info("[Registry] Loaded RF for %s", sym)
-                except Exception as e:
-                    logger.warning("[Registry] Failed to load RF %s: %s", sym, e)
-
-        logger.info("[Registry] Loaded XGB for: %s", list(self.xgb_models.keys()))
-        logger.info("[Registry] Loaded RF for:   %s", list(self.rf_models.keys()))
-
-    def _resolve_sym(self, symbol, model_dict):
-        if symbol in model_dict:
-            return symbol
-        if "universal" in model_dict:
-            logger.debug("[Registry] %s not found, using universal fallback.", symbol)
-            return "universal"
-        logger.warning("[Registry] No model found for %s and no universal fallback. Will return 0.5.", symbol)
-        return None
-
-    def has_model(self, symbol: str) -> bool:
-        """Returns True if XGB model exists for this symbol (or universal fallback)."""
-        return self._resolve_sym(symbol, self.xgb_models) is not None
-
-    def predict_xgb(self, symbol: str, df_processed) -> float:
-        """
-        Returns XGBoost probability ∈ [0,1] for the given symbol.
-        Falls back to 0.5 if model unavailable.
-        """
-        key = self._resolve_sym(symbol, self.xgb_models)
-        if key is None:
-            return 0.5
-
-        try:
-            from xgb_model import engineer_lagged_features
-            model    = self.xgb_models[key]
-            scaler   = self.xgb_scalers[key]
-            features = self.xgb_features[key]
-
-            df_lagged = engineer_lagged_features(df_processed)
-            df_lagged = df_lagged.drop("Target", axis=1, errors="ignore")
-            latest = df_lagged.iloc[-1:].fillna(0)
-
-            all_cols = getattr(scaler, "all_feature_cols_", features)
-            for col in all_cols:
-                if col not in latest.columns:
-                    latest[col] = 0.0
-
-            selected_indices = getattr(scaler, "selected_indices_", None)
-            if selected_indices is not None:
-                X = latest[all_cols].values[:, selected_indices]
-            else:
-                for col in features:
-                    if col not in latest.columns:
-                        latest[col] = 0.0
-                X = latest[features].values
-
-            X_scaled = scaler.transform(X)
-            proba = model.predict_proba(X_scaled)[0]
-            return float(proba[1]) if len(proba) > 1 else 0.5
-
-        except Exception as e:
-            logger.error("[Registry] XGB predict error for %s: %s", symbol, e)
-            return 0.5
-
-    def predict_rf(self, symbol: str, df_processed) -> float:
-        """
-        Returns RF probability ∈ [0,1] for the given symbol.
-        Falls back to 0.5 if model unavailable.
-        """
-        key = self._resolve_sym(symbol, self.rf_models)
-        if key is None:
-            return 0.5
-
-        try:
-            from rf_model import engineer_rf_features
-            model    = self.rf_models[key]
-            scaler   = self.rf_scalers[key]
-            features = self.rf_features[key]
-
-            rf_df = engineer_rf_features(df_processed)
-            rf_df = rf_df.drop("Target", axis=1, errors="ignore")
-            latest = rf_df.iloc[-1:].fillna(0)
-
-            for col in features:
-                if col not in latest.columns:
-                    latest[col] = 0.0
-            latest = latest[features]
-
-            X = scaler.transform(latest.values)
-            proba = model.predict_proba(X)[0]
-            return float(proba[1]) if len(proba) > 1 else 0.5
-
-        except Exception as e:
-            logger.error("[Registry] RF predict error for %s: %s", symbol, e)
-            return 0.5
-'''
 
 
 # ─────────────────────────────────────────
@@ -754,7 +588,7 @@ def main():
         logger.error("MT5 init failed. Make sure terminal is open.")
         return
 
-    from config import Config
+    from antigravity.config import Config
     if not mt5.login(Config.LOGIN, password=Config.PASSWORD, server=Config.SERVER):
         logger.error("MT5 login failed: %s", mt5.last_error())
         mt5.shutdown()
@@ -799,12 +633,6 @@ def main():
         train_universal_model(all_dataframes)
     else:
         logger.warning("Not enough successful symbols for universal model.")
-
-    # ── Save model_registry.py ────────────────────
-    registry_path = "model_registry.py"
-    with open(registry_path, "w", encoding="utf-8") as f:
-        f.write(REGISTRY_CODE)
-    logger.info("Saved model_registry.py")
 
     # ── Print Summary ─────────────────────────────
     total_time = time.time() - t_start

@@ -25,10 +25,10 @@ import datetime
 import csv
 import logging
 from enum import Enum
-from config import Config
+from antigravity.config import Config
 
 # ===== Setup Persistent Logger =====
-from logging_setup import setup_module_logger
+from antigravity.logging_setup import setup_module_logger
 logger = setup_module_logger("TradeManager", Config.LOG_FILE, console_color="\033[96m")
 
 
@@ -456,7 +456,7 @@ class TradeManager:
             processed_df: DataFrame with all Phase 1 detector columns
         """
         import MetaTrader5 as mt5
-        from smart_exit import evaluate_smart_exit, should_tighten_sl, get_tighten_atr_mult
+        from antigravity.execution.smart_exit import evaluate_smart_exit, should_tighten_sl, get_tighten_atr_mult
 
         if not getattr(Config, 'SMART_EXIT_ENABLED', True):
             return

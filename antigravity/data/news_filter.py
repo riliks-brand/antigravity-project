@@ -16,9 +16,9 @@ import os
 import json
 import logging
 import re
-from config import Config
+from antigravity.config import Config
 
-from logging_setup import setup_module_logger
+from antigravity.logging_setup import setup_module_logger
 logger = setup_module_logger("NewsFilter", Config.LOG_FILE, console_color="\033[91m")
 
 # Cache file for today's events

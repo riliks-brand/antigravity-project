@@ -11,7 +11,7 @@ import MetaTrader5 as mt5
 import pandas as pd
 import numpy as np
 import logging
-from config import Config
+from antigravity.config import Config
 
 logger = logging.getLogger("MacroContext")
 

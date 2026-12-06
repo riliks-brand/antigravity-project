@@ -34,10 +34,10 @@ import pandas as pd
 import time
 import datetime
 import logging
-from config import Config
+from antigravity.config import Config
 
 # ===== Setup Master Logger (Rotating — preserves all lines) =====
-from logging_setup import configure_root_logger
+from antigravity.logging_setup import configure_root_logger
 configure_root_logger(
     log_file=Config.LOG_FILE,
     level=logging.INFO,
@@ -140,13 +140,13 @@ def apply_hybrid_filters(processed_df, direction, symbol, server_time=None):
         reasons.append(f"LOW VOLATILITY: {volatility:.6f} < {Config.ATR_THRESHOLD}")
 
     # 4. News Filter
-    from news_filter import is_news_window
+    from antigravity.data.news_filter import is_news_window
     news_blocked, news_reason = is_news_window(symbol, server_time)
     if news_blocked:
         reasons.append(news_reason)
 
     # 5. Session Filter
-    from trade_manager import TradeManager
+    from antigravity.execution.trade_manager import TradeManager
     in_session, session_reason = TradeManager.is_in_trading_session(symbol)
     if not in_session:
         reasons.append(f"SESSION: {session_reason}")
@@ -180,7 +180,7 @@ def main():
     print("=" * 65)
 
     # ===== PHASE 1: Connect to MT5 =====
-    from mt5_engine import (
+    from antigravity.execution.mt5_engine import (
         connect_to_exness, heartbeat, execute_forex_trade,
         check_kill_switch, get_account_balance, get_account_equity,
         get_server_time, close_all_positions,
@@ -191,7 +191,7 @@ def main():
         return
 
     # ===== PHASE 2: Initialize Trade Manager =====
-    from trade_manager import TradeManager
+    from antigravity.execution.trade_manager import TradeManager
     manager = TradeManager()
     manager.reset_daily_stats(get_account_balance())
     global_dxy_strength = 0.0
@@ -200,12 +200,12 @@ def main():
     logger.info("Initializing XGBoost + Random Forest Ensemble...")
 
     # ===== PHASE 3: Initialize Notifier =====
-    from notifier import get_notifier
+    from antigravity.execution.notifier import get_notifier
     notifier = get_notifier()
 
     # ===== PHASE 4: Import modules =====
-    from data_loader import fetch_mtf_data, fetch_tick_data, is_market_open
-    from features import feature_engineering_pipeline
+    from antigravity.data.data_loader import fetch_mtf_data, fetch_tick_data, is_market_open
+    from antigravity.features.features import feature_engineering_pipeline
     import joblib
     import os
     
@@ -213,9 +213,9 @@ def main():
     os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 
     # ===== PHASE 5: Initialize Models via Registry =====
-    from model_registry import ModelRegistry
-    from rf_model import RFModel
-    from ensemble_engine import ensemble_predict
+    from antigravity.models.model_registry import ModelRegistry
+    from antigravity.models.rf_model import RFModel
+    from antigravity.models.ensemble_engine import ensemble_predict
 
     registry = ModelRegistry()
     rf_model = RFModel()  # Kept for daily summary feature importance (get_top_features)
@@ -294,7 +294,7 @@ def main():
                 try:
                     import subprocess, sys
                     retrain_proc = subprocess.Popen(
-                        [sys.executable, "train_offline.py"],
+                        [sys.executable, "-m", "scripts.train_offline"],
                         stdout=subprocess.PIPE, stderr=subprocess.PIPE
                     )
                     registry._retrain_proc = retrain_proc
@@ -327,7 +327,7 @@ def main():
                 if tick_data and len(manager.active_trades) > 0:
                     current_atr = 0.001
                     try:
-                        from data_loader import fetch_mt5_ohlc
+                        from antigravity.data.data_loader import fetch_mt5_ohlc
                         quick_df = fetch_mt5_ohlc(symbol, Config.TIMEFRAME, 20)
                         if quick_df is not None and 'high' in quick_df.columns:
                             from ta.volatility import AverageTrueRange
@@ -358,7 +358,7 @@ def main():
                 
                 # Fetch DXY Macro Context once per candle
                 try:
-                    from macro_context import get_dxy_strength
+                    from antigravity.data.macro_context import get_dxy_strength
                     global_dxy_strength = get_dxy_strength()
                 except Exception as e:
                     logger.error("[Macro] Failed to fetch DXY: %s", e)

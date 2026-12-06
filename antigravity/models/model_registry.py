@@ -5,7 +5,7 @@ Loads and serves per-symbol XGBoost + RF models.
 Falls back to universal model if symbol model missing.
 
 Usage in main.py:
-    from model_registry import ModelRegistry
+    from antigravity.models.model_registry import ModelRegistry
     registry = ModelRegistry()
     xgb_prob = registry.predict_xgb("XAUUSD", df_processed)
     rf_prob   = registry.predict_rf("XAUUSD", df_processed)
@@ -20,12 +20,12 @@ logger = logging.getLogger("ModelRegistry")
 
 SYMBOLS = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "US30", "BTCUSD"]
 
-def _xgb_path(sym):       return f"xgb_model_{sym}.joblib"
-def _xgb_scaler_path(sym): return f"xgb_scaler_{sym}.joblib"
-def _xgb_feat_path(sym):  return f"xgb_features_{sym}.joblib"
-def _rf_path(sym):         return f"rf_model_{sym}.joblib"
-def _rf_scaler_path(sym):  return f"rf_scaler_{sym}.joblib"
-def _rf_feat_path(sym):    return f"rf_features_{sym}.joblib"
+def _xgb_path(sym):       return f"artifacts/xgb_model_{sym}.joblib"
+def _xgb_scaler_path(sym): return f"artifacts/xgb_scaler_{sym}.joblib"
+def _xgb_feat_path(sym):  return f"artifacts/xgb_features_{sym}.joblib"
+def _rf_path(sym):         return f"artifacts/rf_model_{sym}.joblib"
+def _rf_scaler_path(sym):  return f"artifacts/rf_scaler_{sym}.joblib"
+def _rf_feat_path(sym):    return f"artifacts/rf_features_{sym}.joblib"
 
 
 class ModelRegistry:
@@ -93,7 +93,7 @@ class ModelRegistry:
             return 0.5
 
         try:
-            from xgb_model import engineer_lagged_features
+            from antigravity.models.xgb_model import engineer_lagged_features
             model    = self.xgb_models[key]
             scaler   = self.xgb_scalers[key]
             features = self.xgb_features[key]  # the 40 smart features
@@ -127,7 +127,7 @@ class ModelRegistry:
             return 0.5
 
         try:
-            from rf_model import engineer_rf_features
+            from antigravity.models.rf_model import engineer_rf_features
             model    = self.rf_models[key]
             scaler   = self.rf_scalers[key]
             features = self.rf_features[key]
