@@ -7,19 +7,34 @@ the same on both systems. On Windows none of this is used.
 
 Backtests, `scripts.train_csv`, `scripts.fetch_dukascopy`, `scripts.daily_review` and the tests need none of it.
 
-## Once
+## Once (done on Ziad's MacBook on 2026-12-07)
+
+Homebrew's `wine-stable` cask is disabled since 2026-09 (it fails Gatekeeper), and the Windows Python installer
+stops halfway under Wine, so: Wine straight from the builds Homebrew used, and python.org's embeddable zip.
 
 ```bash
 softwareupdate --install-rosetta --agree-to-license      # Apple Silicon only
-brew install --cask --no-quarantine wine-stable
-export WINEPREFIX="$HOME/.mt5"                            # one Wine "PC" for the terminal and its Python
 
+# Wine (Gcenx builds; check the sha256 GitHub lists for the file)
+mkdir -p ~/Applications/wine-dl && cd ~/Applications/wine-dl
+curl -LO https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.23/wine-devel-11.23-macos-x64.tar.xz
+tar -xf wine-devel-11.23-macos-x64.tar.xz
+export WINE="$HOME/Applications/wine-dl/Wine Devel.app/Contents/Resources/wine/bin/wine"
+export WINEPREFIX="$HOME/.mt5" WINEDEBUG=-all             # one Wine "PC" for the terminal and its Python
+"$WINE" winecfg -v win10
+
+# Windows Python 3.11, embeddable
+mkdir -p ~/Applications/mt5-dl && cd ~/Applications/mt5-dl
+curl -LO https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip
+curl -LO https://bootstrap.pypa.io/get-pip.py
+unzip -oq python-3.11.9-embed-amd64.zip -d "$WINEPREFIX/drive_c/Python311"
+sed -i '' 's/^#import site/import site/' "$WINEPREFIX/drive_c/Python311/python311._pth"
+"$WINE" "$WINEPREFIX/drive_c/Python311/python.exe" get-pip.py
+"$WINE" "$WINEPREFIX/drive_c/Python311/python.exe" -m pip install MetaTrader5 rpyc==5.3.1   # rpyc = Mac side's
+
+# MT5 terminal: click through the installer, then log in to the broker account once
 curl -LO https://download.mql5.com/cdn/web/metaquotes.software.corp/mt5/mt5setup.exe
-wine mt5setup.exe                                         # install, then log in to the broker account once
-
-curl -LO https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe
-wine python-3.11.9-amd64.exe /quiet InstallAllUsers=1 PrependPath=1
-wine python -m pip install MetaTrader5 rpyc==5.3.1        # rpyc must match the Mac side (requirements.txt)
+"$WINE" mt5setup.exe
 ```
 
 In the terminal: Tools → Options → Expert Advisors → allow algorithmic trading.
@@ -28,10 +43,7 @@ In the terminal: Tools → Options → Expert Advisors → allow algorithmic tra
 
 ```bash
 cd ~/Desktop/antigravity-project
-export WINEPREFIX="$HOME/.mt5"
-wine "C:\\Program Files\\MetaTrader 5\\terminal64.exe" &   # terminal open and logged in
-wine python scripts/mt5_bridge_server.py &               # prints "MT5 bridge on 127.0.0.1:18812"
-.venv/bin/python -m scripts.main
+./run_bot_mac.sh          # starts the terminal and the bridge under Wine, then the bot
 ```
 
 The bridge port gives full control of that Wine Python to whoever connects, which is why it listens on

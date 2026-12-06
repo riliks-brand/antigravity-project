@@ -29,6 +29,8 @@ def remote(monkeypatch):
     fake.order_send = lambda request: type(request) is dict and request["volume"] == 0.01
     fake.positions_get = lambda symbol=None: (Position(7, symbol, 1.5),)
     monkeypatch.setitem(__import__("sys").modules, "MetaTrader5", fake)  # what the server side imports
+    fake.TradePosition = Position
+    Position.__module__ = "MetaTrader5"  # like the real package: RPyC looks the class up by this name
 
     server = ThreadedServer(rpyc.SlaveService, hostname="127.0.0.1", port=0,
                             protocol_config={"allow_all_attrs": True, "allow_pickle": True})

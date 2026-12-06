@@ -26,14 +26,23 @@ class RemoteMT5(types.ModuleType):
         super().__init__("MetaTrader5")
         self._connect = connect or (lambda: __import__("rpyc").classic.connect(HOST, PORT))
         self._mod = self._conn = None
+        self._connecting = False
 
     def __getattr__(self, name):
-        if name.startswith("_"):
+        # RPyC resolves remote classes such as MetaTrader5.TradePosition through sys.modules["MetaTrader5"], which is
+        # this object: answering "no such attribute" while connecting, and for classes, makes it build plain proxies.
+        if name.startswith("_") or self._connecting:
             raise AttributeError(name)
         if self._mod is None:
-            self._conn = self._connect()
-            self._mod = self._conn.modules.MetaTrader5
+            self._connecting = True
+            try:
+                self._conn = self._connect()
+                self._mod = self._conn.modules.MetaTrader5
+            finally:
+                self._connecting = False
         attr = getattr(self._mod, name)
+        if isinstance(attr, type):
+            raise AttributeError(name)
         if not callable(attr):
             return attr  # constants are ints and arrive as ints
 
