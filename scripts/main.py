@@ -109,6 +109,11 @@ def compute_memory_similarity(processed_df):
     return 0.0, max_sim, match_idx
 
 
+from tradebot.ai.grok import MarketGuard
+
+AI_GUARD = MarketGuard()
+
+
 def apply_hybrid_filters(processed_df, direction, symbol, server_time=None):
     """
     The Hybrid Filter Layer â€” rejects bad signals before they reach execution.
@@ -144,6 +149,14 @@ def apply_hybrid_filters(processed_df, direction, symbol, server_time=None):
     news_blocked, news_reason = is_news_window(symbol, server_time)
     if news_blocked:
         reasons.append(news_reason)
+
+    # 4b. Grok risk desk (no-op without XAI_API_KEY)
+    if not reasons:  # only spend a call on a trade the other filters would let through
+        import datetime
+        from tradebot.data.news_filter import get_upcoming_events
+        ai_blocked, ai_reason = AI_GUARD.check(symbol, datetime.datetime.utcnow(), get_upcoming_events(symbol))
+        if ai_blocked:
+            reasons.append(ai_reason)
 
     # 5. Session Filter
     from tradebot.execution.trade_manager import TradeManager

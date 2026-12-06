@@ -2,7 +2,11 @@
 # Professional MT5 Trading Bot â€” Elite Configuration v3.1
 # Ensemble Edition (LSTM + Random Forest + Dynamic Voting)
 
-import MetaTrader5 as mt5
+try:
+    import MetaTrader5 as mt5
+    TF_M5, TF_M15, TF_H1 = mt5.TIMEFRAME_M5, mt5.TIMEFRAME_M15, mt5.TIMEFRAME_H1
+except ImportError:  # MetaTrader5 is Windows-only; backtests from CSV run anywhere. Values are MT5's own.
+    TF_M5, TF_M15, TF_H1 = 5, 15, 16385
 import os
 from dotenv import load_dotenv
 
@@ -38,9 +42,9 @@ class Config:
     ]
     TRADE_CRYPTO_WEEKENDS = False          # Skip crypto analysis on weekends
     
-    TIMEFRAME = mt5.TIMEFRAME_M5        # Primary execution timeframe
-    TIMEFRAME_CONFIRM = mt5.TIMEFRAME_M15  # Confirmation timeframe
-    TIMEFRAME_TREND = mt5.TIMEFRAME_H1     # Trend timeframe
+    TIMEFRAME = TF_M5        # Primary execution timeframe
+    TIMEFRAME_CONFIRM = TF_M15  # Confirmation timeframe
+    TIMEFRAME_TREND = TF_H1     # Trend timeframe
     DATA_POINTS = 2000  # Live trading candle window (M5/M15/H1 signal generation).
                         # NOT a historical backfill size. Increase only if indicators
                         # require a longer lookback (e.g. 200-period MA on H1).
@@ -215,6 +219,10 @@ class Config:
     # News Filter
     # =========================================
     NEWS_FILTER_ENABLED = True
+
+    # Grok (xAI) risk desk: can only veto a new trade, never open one. Needs XAI_API_KEY in .env.
+    AI_GUARD_ENABLED = True
+    AI_GUARD_TTL_MIN = 30                # ask at most once per symbol per this many minutes
     NEWS_BLOCK_MINUTES_BEFORE = 15       # Block trading X min before high-impact news
     NEWS_BLOCK_MINUTES_AFTER = 15        # Block trading X min after high-impact news
 
