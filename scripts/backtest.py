@@ -21,6 +21,7 @@ import pandas as pd
 from tradebot.backtest.simulator import Costs, simulate, summarize
 from tradebot.backtest.walkforward import build_features, signals_from_probs, walk_forward_probs
 from tradebot.config import Config
+from tradebot.features.features import relative_price_levels
 
 
 def load_csv(path: str) -> pd.DataFrame:
@@ -80,11 +81,14 @@ def main(argv=None):
     p.add_argument("--embargo", type=int, default=6, help="candles the training label looks ahead")
     p.add_argument("--baseline-runs", type=int, default=200)
     p.add_argument("--trades-out", help="write every simulated trade to this CSV")
+    p.add_argument("--relative-prices", action="store_true", help="experiment: price-level features as ATR distances from the close")
     a = p.parse_args(argv)
     logging.disable(logging.INFO)  # the pipeline logs every step; only warnings matter here
 
     ohlc = load_csv(a.csv) if a.csv else load_mt5(a.symbol, a.mt5)
     feats = build_features(ohlc, a.symbol)
+    if a.relative_prices:
+        feats = relative_price_levels(feats)
     probs = walk_forward_probs(feats, a.train_bars, a.test_bars, a.embargo)
     signal = signals_from_probs(probs)
     tested = probs.notna()
@@ -96,7 +100,7 @@ def main(argv=None):
     report = {
         "symbol": a.symbol,
         "tested_from": str(probs[tested].index.min()), "tested_to": str(probs[tested].index.max()),
-        "settings": {k: getattr(a, k) for k in ("spread", "commission", "sl_atr", "tp_atr", "max_bars", "train_bars", "test_bars", "embargo")},
+        "settings": {k: getattr(a, k) for k in ("spread", "commission", "sl_atr", "tp_atr", "max_bars", "train_bars", "test_bars", "embargo", "relative_prices")},
         "model": model,
         "random_entries": {"expectancy_R_mean": round(float(base.mean()), 4),
                            "expectancy_R_p95": round(float(np.percentile(base, 95)), 4)} if len(base) else {},

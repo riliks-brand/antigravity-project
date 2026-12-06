@@ -585,3 +585,26 @@ def feature_engineering_pipeline(df: pd.DataFrame, df_confirm=None, df_trend=Non
     df = df.copy()
 
     return df
+
+
+# =========================================
+# PRICE LEVELS → DISTANCES (experiment, see scripts/backtest.py --relative-prices)
+# =========================================
+
+PRICE_LEVEL_COLS = [
+    'open', 'high', 'low', 'BB_high', 'BB_low', 'BB_mid', 'EMA_50', 'EMA_200', 'Pivot', 'R1', 'S1', 'R2', 'S2',
+    'active_bullish_ob', 'active_bearish_ob', 'last_fvg_price', 'M15_EMA_50', 'H1_EMA_50', 'H1_EMA_200',
+]
+
+
+def relative_price_levels(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Raw prices (1.08 in one month, 1.15 the next) let trees learn "price was in this band → it went up",
+    which is the documented BUY bias. Distance from the close in ATRs means the same thing in any regime.
+    The raw close is dropped; Target was already computed from it.
+    """
+    out = df.copy()
+    for col in PRICE_LEVEL_COLS:
+        if col in out.columns:
+            out[col] = (out[col] - out['close']) / out['ATR']
+    return out.drop(columns='close')
