@@ -30,6 +30,15 @@ def build_features(m5: pd.DataFrame, symbol: str) -> pd.DataFrame:
     return feature_engineering_pipeline(m5, resample_closed(m5, "15min"), resample_closed(m5, "1h"), symbol=symbol)
 
 
+def fit_model(train: pd.DataFrame, symbol: str = "BACKTEST"):
+    """The live training recipe on one block: (calibrated model, scaler, selected feature names)."""
+    X_tr, X_cal, X_te, y_tr, y_cal, y_te, scaler, selected = prepare_tabular_data(train)
+    spw = min((y_tr == 0).sum() / max((y_tr == 1).sum(), 1), 1.2)  # same cap as XGBModel.train
+    model = build_xgb_classifier(spw)
+    model.fit(X_tr, y_tr, verbose=False)  # live trains on the first 60% and calibrates on the next 20%
+    return calibrate_model(model, X_cal, y_cal, symbol=symbol), scaler, selected
+
+
 def walk_forward_probs(feats: pd.DataFrame, train_bars: int, test_bars: int, embargo: int) -> pd.Series:
     """
     BUY probability per candle, each from a model that never saw that candle or anything after it.
@@ -43,15 +52,11 @@ def walk_forward_probs(feats: pd.DataFrame, train_bars: int, test_bars: int, emb
         train = feats.iloc[start - embargo - train_bars:start - embargo]
         test = feats.iloc[start:start + test_bars]
         try:
-            X_tr, X_cal, X_te, y_tr, y_cal, y_te, scaler, selected = prepare_tabular_data(train)
+            model, scaler, selected = fit_model(train)
         except ValueError as e:
             logger.warning("[Backtest] skipping block at %s: %s", test.index[0], e)
             start += test_bars
             continue
-        spw = min((y_tr == 0).sum() / max((y_tr == 1).sum(), 1), 1.2)  # same cap as XGBModel.train
-        model = build_xgb_classifier(spw)
-        model.fit(X_tr, y_tr, verbose=False)  # live trains on the first 60% and calibrates on the next 20%
-        model = calibrate_model(model, X_cal, y_cal, symbol="BACKTEST")
         X = inputs.loc[test.index].reindex(columns=selected).fillna(0).to_numpy()  # live predict also fills with 0
         probs.iloc[start:start + test_bars] = model.predict_proba(scaler.transform(X))[:, 1]
         logger.info("[Backtest] block %s → %s done", test.index[0], test.index[-1])

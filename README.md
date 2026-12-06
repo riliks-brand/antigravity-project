@@ -12,7 +12,7 @@ tradebot/            the bot as a package
   models/            XGBoost, Random Forest, model registry, ensemble voting
   execution/         MT5 orders, trade manager, smart exit, Telegram notifier
   backtest/          walk-forward signals + trade simulator with spread and commission
-scripts/             entry points: main (live bot), backtest, train_offline, monitor_xgb_fix, setup_telegram
+scripts/             entry points: main (live bot), backtest, train_offline, train_csv, monitor_xgb_fix, setup_telegram
 artifacts/           trained models (.joblib)
 docs/                project documentation and specs
 tests/               pytest suite (runs without MT5 off Windows)
@@ -30,6 +30,7 @@ pytest tests/ -q                     # test suite
 python -m scripts.backtest --mt5 100000 --symbol EURUSD --spread 0.00012   # honest backtest (or --csv file)
 python -m scripts.monitor_xgb_fix    # prediction distribution report
 python -m scripts.train_offline      # retrain models (MT5 terminal open, Windows)
+python -m scripts.train_csv --csv data/EURUSD_M5.csv --symbol EURUSD   # retrain one symbol from a CSV, any OS (macOS too)
 python -m scripts.main               # live bot (or run_bot.ps1)
 ```
 
