@@ -19,12 +19,19 @@ def _seconds(v):
     return v
 
 
+def _connect():
+    import rpyc
+    conn = rpyc.classic.connect(HOST, PORT)
+    conn._config["sync_request_timeout"] = 180  # initialize() under Wine can take longer than RPyC's default 30 s
+    return conn
+
+
 class RemoteMT5(types.ModuleType):
     """Connects on first use, so importing the bot never needs the bridge (backtests and tests run without it)."""
 
     def __init__(self, connect=None):
         super().__init__("MetaTrader5")
-        self._connect = connect or (lambda: __import__("rpyc").classic.connect(HOST, PORT))
+        self._connect = connect or _connect
         self._mod = self._conn = None
         self._connecting = False
 
