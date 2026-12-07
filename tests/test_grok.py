@@ -66,3 +66,29 @@ def test_review_stats_from_trade_log():
     s = day_stats(t)
     assert s["trades"] == 3 and s["pnl_total"] == -2.0 and s["win_rate"] == 0.33
     assert s["by_close_reason"]["SL"]["trades"] == 2 and s["by_symbol"]["XAUUSD"]["pnl"] == -3.0
+
+
+def test_review_webhook_posts_stats_with_bearer(monkeypatch):
+    import http.server, json, threading
+    got = {}
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            got["auth"] = self.headers["Authorization"]
+            got["body"] = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self.send_response(200); self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.handle_request, daemon=True).start()
+    monkeypatch.setenv("GROK_WEBHOOK_URL", f"http://127.0.0.1:{srv.server_port}/hook")
+    monkeypatch.setenv("GROK_WEBHOOK_TOKEN", "test-token")
+    from tradebot.ai import grok
+    assert grok.webhook_available()
+    assert grok.send_review_webhook({"trades": 3, "pnl_total": -1.5}) == 200
+    srv.server_close()
+    assert got["auth"] == "Bearer test-token"
+    assert got["body"]["event"] == "trading_daily_review" and got["body"]["stats"]["trades"] == 3
+    assert "Egyptian Arabic" in got["body"]["instructions"]

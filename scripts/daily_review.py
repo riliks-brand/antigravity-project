@@ -46,8 +46,12 @@ def main(argv=None):
         text = f"مفيش صفقات اتقفلت في آخر {a.days} يوم."
     elif grok.available():
         text = grok.review(stats)
+    elif grok.webhook_available():  # the Cursor automation writes and sends the review itself
+        status = grok.send_review_webhook(stats)
+        print("Grok automation started, the review arrives on Telegram" if status == 200 else f"Grok automation answered {status}")
+        return
     else:
-        text = f"{stats['trades']} صفقة · نسبة الكسب {stats['win_rate']:.0%} · الإجمالي {stats['pnl_total']} (حط XAI_API_KEY في .env عشان Grok يكتب المراجعة)"
+        text = f"{stats['trades']} صفقة · نسبة الكسب {stats['win_rate']:.0%} · الإجمالي {stats['pnl_total']} (حط XAI_API_KEY أو GROK_WEBHOOK_URL/TOKEN في .env عشان Grok يكتب المراجعة)"
     print(text)
     if not a.no_telegram:
         from tradebot.execution.notifier import get_notifier

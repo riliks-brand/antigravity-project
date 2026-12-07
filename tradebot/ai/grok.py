@@ -8,6 +8,10 @@ reading and judgement help and minutes of latency are fine:
 - review(): turns the day's trade log numbers into a short written review.
 
 Off unless XAI_API_KEY is set in .env and Config.AI_GUARD_ENABLED is True.
+
+Without an xAI key, review() can go through a Cursor Automation running Grok instead (GROK_WEBHOOK_URL/TOKEN):
+one POST starts a run, and the automation sends the review to Telegram itself (docs/GROK_CURSOR.md). That path
+is minutes and one-way, so MarketGuard stays on the API only.
 """
 import datetime
 import json
@@ -95,3 +99,18 @@ REVIEW_SYSTEM = (
 
 def review(stats: dict) -> str:
     return str(ask_json(REVIEW_SYSTEM, json.dumps(stats, default=str), timeout=60).get("review", "")).strip()
+
+
+def webhook_available() -> bool:
+    return bool(os.getenv("GROK_WEBHOOK_URL") and os.getenv("GROK_WEBHOOK_TOKEN"))
+
+
+def send_review_webhook(stats: dict) -> int:
+    """Starts the trading review automation (docs/GROK_CURSOR.md). Returns the HTTP status; 200 means the run started."""
+    res = requests.post(
+        os.environ["GROK_WEBHOOK_URL"],
+        headers={"Authorization": f"Bearer {os.environ['GROK_WEBHOOK_TOKEN']}", "Content-Type": "application/json"},
+        json={"event": "trading_daily_review", "source": "tradebot", "instructions": REVIEW_SYSTEM, "stats": stats},
+        timeout=15, allow_redirects=False,
+    )
+    return res.status_code
