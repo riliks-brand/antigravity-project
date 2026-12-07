@@ -37,6 +37,19 @@ python -m scripts.main               # live bot (or run_bot.ps1)
 
 Start with [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) for architecture, status and known bugs. The multi-timeframe look-ahead leak it lists is fixed; the trained models in `artifacts/` predate that fix and should be retrained.
 
+## Dashboard
+
+A local web page (Arabic) that runs everything from the browser: MT5 status and account (DEMO/REAL), start/stop
+the bot, trade stats, backtests with their verdict, model retraining from a CSV, the Grok daily review, settings.
+
+```bash
+./dashboard_mac.sh                   # or: .venv/bin/python -m scripts.dashboard, then open http://127.0.0.1:8050
+```
+
+It listens on 127.0.0.1 only and never shows a `.env` value, only whether it is set. Starting the bot on a REAL
+account asks for the account number. The bot it starts writes to `logs/bot.log` and keeps running if the
+dashboard closes; stop it from the البوت page. Backtest results are kept in `data/backtests/`. Code: `tradebot/ui/`.
+
 ## Backtest before trusting any number
 
 `scripts/backtest.py` retrains the model walk-forward (it never sees the week it trades), fills at the next
