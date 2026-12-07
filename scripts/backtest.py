@@ -75,7 +75,7 @@ def main(argv=None):
     p.add_argument("--commission", type=float, default=0.0, help="round-trip commission in price units")
     p.add_argument("--sl-atr", type=float, default=Config.MICRO_SL_ATR_MULT if micro else Config.SL_ATR_MULT)
     p.add_argument("--tp-atr", type=float, default=Config.MICRO_TP1_ATR_MULT if micro else Config.TP1_ATR_MULT)
-    p.add_argument("--max-bars", type=int, default=96, help="close a trade after this many M5 candles")
+    p.add_argument("--max-bars", type=int, default=Config.MAX_HOLD_BARS, help="close a trade after this many M5 candles")
     p.add_argument("--train-bars", type=int, default=10000)
     p.add_argument("--test-bars", type=int, default=2000)
     p.add_argument("--embargo", type=int, default=Config.TARGET_HORIZON if Config.TARGET_MODE == "barrier" else 6,

@@ -133,6 +133,7 @@ class Config:
     MICRO_SL_ATR_MULT = 4.0              # docs/RESEARCH.md (was 3.0)
     MICRO_TP1_ATR_MULT = 4.0             # docs/RESEARCH.md (was 4.5)
     MICRO_TP2_ATR_MULT = 6.0             # v6.0: wider TP2
+    MAX_HOLD_BARS = 96                   # M5 candles (8h): time exit used by the backtest, docs/RESEARCH.md
     MICRO_FORCE_MIN_LOT = True           # Always use broker minimum lot (0.01)
     
     # Per-Symbol ATR Multiplier Overrides

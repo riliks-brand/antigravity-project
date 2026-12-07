@@ -441,6 +441,33 @@ class TradeManager:
                     if tp2_hit:
                         self._close_trade(trade, current_price, "TP2", mt5)
 
+    def check_time_exits(self, symbol):
+        """Close own positions held >= Config.MAX_HOLD_BARS M5 candles, like the backtest's max_bars exit."""
+        import MetaTrader5 as mt5
+
+        positions = mt5.positions_get(symbol=symbol)
+        tick = mt5.symbol_info_tick(symbol)
+        if not positions or not tick:
+            return
+        max_age = Config.MAX_HOLD_BARS * 5 * 60
+        for pos in positions:
+            if pos.magic != Config.MAGIC_NUMBER:
+                continue
+            trade = self.active_trades.get(pos.ticket)
+            if trade is None or trade.state == TradeState.CLOSED:
+                continue
+            # pos.time and tick.time are both broker-time epochs, so the server offset cancels out
+            age = tick.time - pos.time
+            if age < max_age:
+                continue
+            with trade.lock:
+                current_price = tick.bid if trade.direction == "BUY" else tick.ask
+                logger.warning(
+                    "[TIME EXIT] Closing #%s %s %s | open %.1fh >= %d M5 candles",
+                    trade.ticket, trade.direction, trade.symbol, age / 3600, Config.MAX_HOLD_BARS,
+                )
+                self._close_trade(trade, current_price, "TIME_EXIT", mt5)
+
     # =========================================
     # PHASE 2: SMART EXIT EVALUATOR
     # =========================================

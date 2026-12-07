@@ -49,7 +49,7 @@ STAGES = {
 }
 # The setup picked from the sweep (filled in after `sweep`, never changed after `final` was run).
 # Stage-2 best on the tuning period: 79 trades, 61% wins, +0.20R. Picked before the holdout was ever evaluated.
-CHOSEN = {"label": "barrier_t10000", "thresholds": (0.65, 0.35), "exits": (4.0, 4.0, 96), "session": False,
+CHOSEN = {"label": "barrier_t10000", "thresholds": (0.65, 0.35), "exits": (4.0, 4.0, Config.MAX_HOLD_BARS), "session": False,
           "trend": False, "min_atr": 0.0005}
 
 

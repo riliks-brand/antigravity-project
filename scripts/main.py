@@ -359,6 +359,10 @@ def main():
                         pass
 
                     manager.on_tick(symbol, tick_data['bid'], tick_data['ask'], current_atr)
+                    try:
+                        manager.check_time_exits(symbol)
+                    except Exception as e:
+                        logger.error("[TimeExit] Check error for %s: %s", symbol, e)
 
             # ===== 10-SECOND HYBRID LOOP =====
             if time.time() - last_eval_time < 10:
