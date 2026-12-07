@@ -32,14 +32,9 @@ class Config:
     # =========================================
     # Portfolio Symbols & Timeframes
     # =========================================
-    SYMBOLS = [
-        "EURUSD", 
-        "GBPUSD", 
-        "USDJPY", 
-        "XAUUSD", 
-        "US30", 
-        "BTCUSD"
-    ]
+    # Only EURUSD has been backtested and retrained on the current features and label (docs/RESEARCH.md).
+    # The others' models predate both; add a symbol back only after its own backtest and scripts.train_csv run.
+    SYMBOLS = ["EURUSD"]   # was: EURUSD, GBPUSD, USDJPY, XAUUSD, US30, BTCUSD
     TRADE_CRYPTO_WEEKENDS = False          # Skip crypto analysis on weekends
     
     TIMEFRAME = TF_M5        # Primary execution timeframe
@@ -62,8 +57,10 @@ class Config:
     # Decision Thresholds (v5.1 â€” calibrated from ensemble_decisions.csv analysis)
     # XGB typically outputs 0.55-0.62, after weighting final_score ~0.52-0.58
     # Thresholds adjusted down by 0.04 to capture real signals
-    PROB_THRESHOLD_BUY = 0.56   # was 0.70 (LSTM era) â†’ now matches ensemble_engine v5.1
-    PROB_THRESHOLD_SELL = 0.44  # was 0.30
+    # Raw XGB gate, checked in the backtest and live (apply_hybrid_filters); chosen in docs/RESEARCH.md (was 0.56/0.44)
+    PROB_THRESHOLD_BUY = 0.65
+    PROB_THRESHOLD_SELL = 0.35
+    MIN_ATR_TO_TRADE = {"EURUSD": 0.0005}   # M5 ATR floor in price units: spread is too large a share of R below it
     ADAPTIVE_THRESHOLD_ENABLED = True    # If True, thresholds shift with volatility
 
     # =========================================
@@ -133,8 +130,8 @@ class Config:
     MICRO_RISK_TIER_WEAK = 1.0           # 1% of $10 = $0.10 risk per trade
     MICRO_MAX_CONCURRENT_TRADES = 2      # v6.0: max 2 concurrent micro trades
     MICRO_MAX_GLOBAL_RISK_PCT = 3.0      # Max 3% of balance at risk
-    MICRO_SL_ATR_MULT = 3.0              # v6.0: widened
-    MICRO_TP1_ATR_MULT = 4.5             # v6.0: RR=1.5
+    MICRO_SL_ATR_MULT = 4.0              # docs/RESEARCH.md (was 3.0)
+    MICRO_TP1_ATR_MULT = 4.0             # docs/RESEARCH.md (was 4.5)
     MICRO_TP2_ATR_MULT = 6.0             # v6.0: wider TP2
     MICRO_FORCE_MIN_LOT = True           # Always use broker minimum lot (0.01)
     
@@ -241,6 +238,9 @@ class Config:
         "US30":   1.5,   # Index moves 50-150pts/candle
         "BTCUSD": 1.8,   # Crypto high volatility
     }
+    TARGET_MODE = "barrier"              # "percentile" (6-candle move ranks) or "barrier" (which ATR barrier is hit first)
+    TARGET_BARRIER_ATR = 2.0             # barrier distance in ATRs for TARGET_MODE == "barrier"
+    TARGET_HORIZON = 48                  # candles a barrier label may look ahead (also the backtest embargo)
     ADX_RANGING_THRESHOLD = 15           # v5.1: Lowered from 20 â€” H1 ADX 15-20 is weak trend not pure ranging
                                          # Combined with H1_ADX usage in filter, this is more accurate
     DXY_TICKER = "DX-Y.NYB"

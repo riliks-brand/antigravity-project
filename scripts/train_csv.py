@@ -21,7 +21,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--csv", required=True)
     p.add_argument("--symbol", required=True)
-    p.add_argument("--bars", type=int, default=20000, help="train on the latest N M5 candles (the backtest's window)")
+    p.add_argument("--bars", type=int, default=10000, help="train on the latest N M5 candles (the backtest's window)")
     a = p.parse_args(argv)
     logging.disable(logging.INFO)
 

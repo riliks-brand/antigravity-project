@@ -136,7 +136,7 @@ def build_features_and_target(df: pd.DataFrame, symbol: str = "GBPUSD") -> pd.Da
     df["day_of_week"] = df.index.dayofweek
 
     # Generate target column (percentile-based, balanced BUY/SELL labels)
-    df = generate_target_column(df, symbol=symbol)
+    df = generate_target_column(df, symbol=symbol, mode="percentile")  # this file tests the percentile labeler's balance
 
     return df
 

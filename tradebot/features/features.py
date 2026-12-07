@@ -450,7 +450,7 @@ def add_liquidity_features(df: pd.DataFrame) -> pd.DataFrame:
 # TARGET GENERATION
 # =========================================
 
-def generate_target_column(df: pd.DataFrame, lookahead: int = 6, symbol: str = None) -> pd.DataFrame:
+def generate_target_column(df: pd.DataFrame, lookahead: int = 6, symbol: str = None, mode: str = None) -> pd.DataFrame:
     """
     Creates the Target column with balanced BUY/SELL/HOLD labels.
 
@@ -465,7 +465,12 @@ def generate_target_column(df: pd.DataFrame, lookahead: int = 6, symbol: str = N
     بغض النظر عن الـ market regime.
 
     Note: ATR_LOOKAHEAD_MULT still used as minimum threshold to filter noise.
+
+    mode (default Config.TARGET_MODE) == "barrier" switches to barrier_target() (see docs/RESEARCH.md).
     """
+    if (mode or getattr(Config, 'TARGET_MODE', 'percentile')) == 'barrier':
+        df['Target'] = barrier_target(df, Config.TARGET_BARRIER_ATR, Config.TARGET_HORIZON)
+        return df
     df['future_close'] = df['close'].shift(-lookahead)
     future_move = df['future_close'] - df['close']
 
@@ -504,6 +509,26 @@ def generate_target_column(df: pd.DataFrame, lookahead: int = 6, symbol: str = N
 
     df.drop(['future_close'], axis=1, inplace=True)
     return df
+
+
+def barrier_target(df: pd.DataFrame, k: float, horizon: int) -> np.ndarray:
+    """
+    1 if price touches close + k*ATR before close - k*ATR within `horizon` candles, 0 if the reverse,
+    NaN if neither (or both on the same candle, ambiguous). Matches what an ATR stop/target trade lives on.
+    """
+    c, h, l, atr = (df[k_].to_numpy(dtype=float) for k_ in ('close', 'high', 'low', 'ATR'))
+    n = len(c)
+    up, dn = c + k * atr, c - k * atr
+    out = np.full(n, np.nan)
+    undecided = np.ones(n, dtype=bool)
+    for j in range(1, horizon + 1):
+        hj = np.full(n, np.nan); lj = np.full(n, np.nan)
+        hj[:n - j] = h[j:]; lj[:n - j] = l[j:]
+        hit_up, hit_dn = hj >= up, lj <= dn
+        out[undecided & hit_up & ~hit_dn] = 1
+        out[undecided & hit_dn & ~hit_up] = 0
+        undecided &= ~(hit_up | hit_dn) & ~np.isnan(hj)
+    return out
 
 
 # =========================================

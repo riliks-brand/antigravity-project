@@ -18,6 +18,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+from tradebot.backtest.filters import trade_filter
 from tradebot.backtest.simulator import Costs, simulate, summarize
 from tradebot.backtest.walkforward import build_features, signals_from_probs, walk_forward_probs
 from tradebot.config import Config
@@ -74,10 +75,11 @@ def main(argv=None):
     p.add_argument("--commission", type=float, default=0.0, help="round-trip commission in price units")
     p.add_argument("--sl-atr", type=float, default=Config.MICRO_SL_ATR_MULT if micro else Config.SL_ATR_MULT)
     p.add_argument("--tp-atr", type=float, default=Config.MICRO_TP1_ATR_MULT if micro else Config.TP1_ATR_MULT)
-    p.add_argument("--max-bars", type=int, default=48, help="close a trade after this many M5 candles")
-    p.add_argument("--train-bars", type=int, default=20000)
+    p.add_argument("--max-bars", type=int, default=96, help="close a trade after this many M5 candles")
+    p.add_argument("--train-bars", type=int, default=10000)
     p.add_argument("--test-bars", type=int, default=2000)
-    p.add_argument("--embargo", type=int, default=6, help="candles the training label looks ahead")
+    p.add_argument("--embargo", type=int, default=Config.TARGET_HORIZON if Config.TARGET_MODE == "barrier" else 6,
+                   help="candles the training label looks ahead")
     p.add_argument("--baseline-runs", type=int, default=200)
     p.add_argument("--trades-out", help="write every simulated trade to this CSV")
     a = p.parse_args(argv)
@@ -87,6 +89,8 @@ def main(argv=None):
     feats = build_features(ohlc, a.symbol)
     probs = walk_forward_probs(feats, a.train_bars, a.test_bars, a.embargo)
     signal = signals_from_probs(probs)
+    signal = signal * trade_filter(signal.index, signal, feats["H1_trend"], False, False,
+                                   feats["ATR"], Config.MIN_ATR_TO_TRADE.get(a.symbol, 0.0))  # same gate as live
     tested = probs.notna()
     costs = Costs(a.spread, a.commission)
     trades = simulate(ohlc, signal, feats["ATR"], costs, a.sl_atr, a.tp_atr, a.max_bars)

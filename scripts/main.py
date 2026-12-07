@@ -114,7 +114,7 @@ from tradebot.ai.grok import MarketGuard
 AI_GUARD = MarketGuard()
 
 
-def apply_hybrid_filters(processed_df, direction, symbol, server_time=None):
+def apply_hybrid_filters(processed_df, direction, symbol, server_time=None, xgb_prob=None):
     """
     The Hybrid Filter Layer â€” rejects bad signals before they reach execution.
     Returns (passed: bool, reason: str)
@@ -143,6 +143,12 @@ def apply_hybrid_filters(processed_df, direction, symbol, server_time=None):
     volatility = last.get('Volatility', 0)
     if volatility < Config.ATR_THRESHOLD:
         reasons.append(f"LOW VOLATILITY: {volatility:.6f} < {Config.ATR_THRESHOLD}")
+
+    # 3b. Research gate (docs/RESEARCH.md): raw XGB probability and minimum ATR, same rule as scripts/research.py
+    from tradebot.backtest.filters import research_gate_reason
+    gate = research_gate_reason(symbol, direction, xgb_prob, float(last.get('ATR', float('nan'))))
+    if gate:
+        reasons.append(f"RESEARCH GATE: {gate}")
 
     # 4. News Filter
     from tradebot.data.news_filter import is_news_window
@@ -563,7 +569,7 @@ def main():
 
                 # Hybrid local filters
                 # We use now as the server_time for news filters since UTC minute matches market minute
-                filter_passed, filter_reason = apply_hybrid_filters(processed_df, direction, symbol, now)
+                filter_passed, filter_reason = apply_hybrid_filters(processed_df, direction, symbol, now, xgb_prob=xgb_prob)
                 if not filter_passed:
                     logger.info("[%s] Rejected Locally: %s", symbol, filter_reason)
                     continue
