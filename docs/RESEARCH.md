@@ -65,3 +65,12 @@ period the setup was picked on. Do not read that line as confirmation.
 3. Better inputs than M5 indicator lags (AUC 0.53 is too little to pay 0.1–0.15R per trade): e.g. cross-asset/rates data, order flow.
 4. "80% accuracy" is not a meaningful goal here: a win rate can be bought with a tiny target and wide stop while losing money.
    The measure is expectancy in R after spread, against random entries, on data the choice never saw.
+
+## Lead's follow-up (2026-12-07, after this report)
+
+- Kept the chosen settings over the old ones (the old setup lost −0.06R/trade over 545 tuning trades; the chosen one is
+  flat on the holdout with far fewer trades) and **retrained the live EURUSD model** with them on the latest 10k candles
+  of 2025 (`scripts.train_csv`), so the bot runs the label and gate that were tested.
+- `Config.SYMBOLS` cut to EURUSD, the only symbol tested and retrained.
+- The 96-candle time exit is now live: `TradeManager.check_time_exits`, `Config.MAX_HOLD_BARS`.
+- Still not replayed by the backtest: the RF vote, TP2 / smart exit, news filter and Grok guard.
