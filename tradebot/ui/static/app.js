@@ -348,7 +348,7 @@ pages.settings = {
         `<div class="k">${l}<small>${k}</small></div><div>${show(s.config[g][k])}</div>`).join("")}</div></div>`).join("")}
       <div class="card"><h2>ملف .env <span class="sub">${s.env_file ? "موجود" : "مش موجود: انسخ .env.example"}</span></h2><div class="kv">${Object.entries(s.env).map(([k, v]) =>
         `<div class="k mono" style="font-size:13px">${esc(k)}</div><div><span class="pill ${v ? "ok" : "bad"}">${v ? "متحط" : "مش متحط"}</span></div>`).join("")}</div></div>
-      <div class="card"><h2>المستندات</h2><div class="prose">${[["README.md", "نظرة عامة والأوامر"], ["docs/MAC_SETUP.md", "تشغيل MT5 على الماك"], ["docs/GROK_CURSOR.md", "Grok من غير مفتاح xAI"], ["docs/PROJECT_DOCUMENTATION.md", "شرح المشروع كله"]].map(([f, d]) =>
+      <div class="card"><h2>المستندات</h2><div class="prose">${[["docs/START_HERE_AR.md", "ابدأ من هنا (عربي)"], ["docs/RESEARCH.md", "نتايج الأبحاث والاختبارات"], ["README.md", "نظرة عامة والأوامر"], ["docs/MAC_SETUP.md", "تشغيل MT5 على الماك"], ["docs/GROK_CURSOR.md", "Grok من غير مفتاح xAI"], ["docs/PROJECT_DOCUMENTATION.md", "شرح المشروع كله"]].map(([f, d]) =>
         `<p><a href="/docs/${f}" target="_blank" rel="noopener"><code>${f}</code></a> · ${d}</p>`).join("")}</div></div></div>`;
   },
 };
