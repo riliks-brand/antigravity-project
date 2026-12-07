@@ -113,10 +113,11 @@ def mt5_status(timeout=5.0):
     """Cached (4 s when up, 12 s when down), so polling pages share one MT5 call and a dead bridge costs one wait."""
     if _mt5_last[1] is not None and time.time() - _mt5_last[0] < (4 if _mt5_last[1].get("connected") else 12):
         return _mt5_last[1]
-    if not _mt5_lock.acquire(blocking=False):
+    lock = _mt5_lock  # release the lock taken here, even if the module-level one was swapped meanwhile
+    if not lock.acquire(blocking=False):
         return _mt5_last[1] or {"connected": False, "reason": "busy", "error": "a previous MT5 call is still running"}
     fut = _mt5_pool.submit(_read_mt5)
-    fut.add_done_callback(lambda _: _mt5_lock.release())
+    fut.add_done_callback(lambda _: lock.release())
     try:
         out = fut.result(timeout=timeout)
     except concurrent.futures.TimeoutError:
