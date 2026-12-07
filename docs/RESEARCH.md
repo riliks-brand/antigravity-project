@@ -74,3 +74,10 @@ period the setup was picked on. Do not read that line as confirmation.
 - `Config.SYMBOLS` cut to EURUSD, the only symbol tested and retrained.
 - The 96-candle time exit is now live: `TradeManager.check_time_exits`, `Config.MAX_HOLD_BARS`.
 - Still not replayed by the backtest: the RF vote, TP2 / smart exit, news filter and Grok guard.
+
+## Forward test on late-2026 data (`scripts/forward_test.py`)
+
+The retrained live EURUSD model, unchanged, on Yahoo M5 candles 2026-09-25 → 2026-12-04 (after all its training data),
+with the live gate and exits: **0 trades**. M5 ATR median was 2.7 pips (3% of candles reach the 0.0005 floor) and the
+model's probability clears 0.65/0.35 on 1.1% of candles; the two rarely coincide. In calm markets this setup stands aside.
+Not loosened to force trades: that would be tuning on the test period.
