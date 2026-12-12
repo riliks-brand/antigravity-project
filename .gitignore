@@ -21,3 +21,16 @@ training_curves.png
 
 *.log
 active_trades.json
+# Local tooling
+.venv/
+.hypothesis/
+.idea/
+.DS_Store
+
+# Runtime output (stays on the machine, not in git)
+*.csv
+*.log
+restart_log.txt
+active_trades.json
+data/
+logs/

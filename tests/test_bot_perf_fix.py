@@ -33,9 +33,9 @@ import hypothesis.extra.numpy as npst
 # IMPORTS FROM PROJECT MODULES
 # =========================================
 
-from pattern_detector import _pattern_cache, OUTPUT_COLUMNS, add_chart_patterns
-from ensemble_engine import ensemble_predict
-from config import Config
+from tradebot.features.pattern_detector import _pattern_cache, OUTPUT_COLUMNS, add_chart_patterns
+from tradebot.models.ensemble_engine import ensemble_predict
+from tradebot.config import Config
 
 
 # =========================================
@@ -550,8 +550,8 @@ def test_property6_low_confidence_counter_trend_penalty_not_hard_block(xgb_prob)
 import math
 from unittest.mock import patch, MagicMock
 
-from ensemble_engine import _compute_session_bonus  # noqa: E402 (already imported above via ensemble_predict)
-from trade_manager import TradeManager  # noqa: E402
+from tradebot.models.ensemble_engine import _compute_session_bonus  # noqa: E402 (already imported above via ensemble_predict)
+from tradebot.execution.trade_manager import TradeManager  # noqa: E402
 
 
 # ===========================================================================
@@ -580,7 +580,7 @@ def test_property7_pacific_session_detection(hour):
     mock_dt = MagicMock()
     mock_dt.utcnow.return_value.hour = hour
 
-    with patch("trade_manager.datetime.datetime", mock_dt):
+    with patch("tradebot.execution.trade_manager.datetime.datetime", mock_dt):
         session = TradeManager.get_active_session()
 
     assert session == "Pacific", (
@@ -611,7 +611,7 @@ def test_property8_pacific_session_flag(hour, flag):
         mock_dt = MagicMock()
         mock_dt.utcnow.return_value.hour = hour
 
-        with patch("trade_manager.datetime.datetime", mock_dt):
+        with patch("tradebot.execution.trade_manager.datetime.datetime", mock_dt):
             result, reason = TradeManager.is_in_trading_session()
 
         assert result == flag, (
@@ -665,7 +665,7 @@ def test_property10_existing_session_detection_unchanged(hour):
     mock_dt = MagicMock()
     mock_dt.utcnow.return_value.hour = hour
 
-    with patch("trade_manager.datetime.datetime", mock_dt):
+    with patch("tradebot.execution.trade_manager.datetime.datetime", mock_dt):
         session = TradeManager.get_active_session()
 
     london_start, london_end = Config.SESSION_LONDON   # (7, 16)
@@ -934,7 +934,7 @@ def test_end_to_end_signal_unblocking():
         mock_dt = MagicMock()
         mock_dt.utcnow.return_value.hour = 22
 
-        with patch("trade_manager.datetime.datetime", mock_dt):
+        with patch("tradebot.execution.trade_manager.datetime.datetime", mock_dt):
             in_session, reason = TradeManager.is_in_trading_session()
 
         assert in_session is True, (

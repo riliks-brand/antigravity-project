@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة البوت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 22 L10 15 L15 19 L22 9 L29 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><b>لوحة البوت</b><small>MT5 · FX · XGBoost</small></div>
+    </div>
+    <nav id="nav">
+      <a href="#overview" data-page="overview"><i>◰</i>الرئيسية</a>
+      <a href="#bot" data-page="bot"><i>▶</i>البوت <span class="dot" id="navBot"></span></a>
+      <a href="#trades" data-page="trades"><i>≡</i>الصفقات</a>
+      <a href="#backtest" data-page="backtest"><i>↺</i>الباك تست</a>
+      <a href="#models" data-page="models"><i>◇</i>الموديل</a>
+      <a href="#grok" data-page="grok"><i>✦</i>Grok</a>
+      <a href="#settings" data-page="settings"><i>⚙</i>الإعدادات</a>
+    </nav>
+    <div class="sessions" id="sessions"></div>
+  </aside>
+  <main>
+    <header class="top">
+      <h1 id="title">الرئيسية</h1>
+      <div class="top-right">
+        <span class="pill" id="mt5Pill">MT5 …</span>
+        <span class="clock" id="clock"></span>
+      </div>
+    </header>
+    <section id="page" aria-live="polite"></section>
+  </main>
+</div>
+<div class="modal" id="modal" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

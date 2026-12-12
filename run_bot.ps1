@@ -2,7 +2,7 @@
     Elite Trading Bot v3.0 - Auto-Restart Wrapper
     ================================================
     Monitors the bot process and restarts on crash.
-    Place this script in the same directory as main.py.
+    Place this script in the repository root.
     
     Usage: 
         Right-click -> Run with PowerShell
@@ -12,7 +12,7 @@
 $ErrorActionPreference = "Continue"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $pythonExe = Join-Path $scriptDir "venv\Scripts\python.exe"
-$mainScript = Join-Path $scriptDir "main.py"
+$mainScript = "-m scripts.main"
 $logFile = Join-Path $scriptDir "restart_log.txt"
 
 # Fallback to system python if venv not found

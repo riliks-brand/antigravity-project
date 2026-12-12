@@ -20,7 +20,7 @@ import hypothesis.strategies as st
 
 import MetaTrader5 as mt5
 
-from config import Config
+from tradebot.config import Config
 
 
 # ---------------------------------------------------------------------------
@@ -88,7 +88,7 @@ def test_bug_condition__fetch_mt5_ohlc_respects_count(count):
     EXPECTED TO FAIL on unfixed code (confirms the max(count, 99000) override is active).
     EXPECTED TO PASS on fixed code.
     """
-    from data_loader import fetch_mt5_ohlc
+    from tradebot.data.data_loader import fetch_mt5_ohlc
 
     captured = {}
 
@@ -120,7 +120,7 @@ def test_bug_condition__none_count_uses_data_points():
     EXPECTED TO FAIL on unfixed code.
     EXPECTED TO PASS on fixed code.
     """
-    from data_loader import fetch_mt5_ohlc
+    from tradebot.data.data_loader import fetch_mt5_ohlc
 
     captured = {}
 
@@ -158,7 +158,7 @@ def test_preservation__large_count_unchanged(count):
     For any count >= 99000, fetch_mt5_ohlc must call MT5 with exactly `count`.
     This must hold on BOTH unfixed and fixed code (no regression).
     """
-    from data_loader import fetch_mt5_ohlc
+    from tradebot.data.data_loader import fetch_mt5_ohlc
 
     captured = {}
 
@@ -186,7 +186,7 @@ def test_preservation__mt5_returns_none_propagates_none():
 
     When mt5.copy_rates_from_pos returns None, fetch_mt5_ohlc must return None.
     """
-    from data_loader import fetch_mt5_ohlc
+    from tradebot.data.data_loader import fetch_mt5_ohlc
 
     with patch('MetaTrader5.copy_rates_from_pos', return_value=None), \
          patch('MetaTrader5.symbol_select', return_value=True), \
@@ -204,7 +204,7 @@ def test_preservation__mt5_returns_empty_array_propagates_none():
 
     When mt5.copy_rates_from_pos returns an empty array, fetch_mt5_ohlc must return None.
     """
-    from data_loader import fetch_mt5_ohlc
+    from tradebot.data.data_loader import fetch_mt5_ohlc
 
     empty = np.array([], dtype=np.dtype([
         ('time', np.int64), ('open', np.float64), ('high', np.float64),
@@ -228,7 +228,7 @@ def test_preservation__symbol_select_false_returns_none():
 
     When mt5.symbol_select returns False (symbol unavailable), fetch_mt5_ohlc must return None.
     """
-    from data_loader import fetch_mt5_ohlc
+    from tradebot.data.data_loader import fetch_mt5_ohlc
 
     with patch('MetaTrader5.symbol_select', return_value=False), \
          patch('MetaTrader5.copy_rates_from_pos') as mock_rates:
@@ -253,7 +253,7 @@ def test_integration__fetch_mtf_data_requests_data_points_per_timeframe():
     each requesting exactly Config.DATA_POINTS (2000) candles — NOT 99000.
     The returned dict must have keys 'M5', 'M15', 'H1' with non-empty DataFrames.
     """
-    from data_loader import fetch_mtf_data
+    from tradebot.data.data_loader import fetch_mtf_data
 
     call_counts = []
 

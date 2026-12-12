@@ -240,7 +240,7 @@ class TestWalkForwardValidationStability:
     @pytest.fixture(scope="class")
     def wfv_result(self):
         """Run Walk-Forward Validation once for the whole class."""
-        from xgb_model import walk_forward_validate
+        from tradebot.models.xgb_model import walk_forward_validate
 
         df_raw = generate_uptrend_ohlcv(
             n_candles=self.N_CANDLES, symbol=self.SYMBOL, seed=self.SEED
@@ -468,7 +468,7 @@ class TestEnsembleIntegration:
         Uses a representative sample of XGB probabilities to exercise the
         ensemble logic across BUY, SELL, and NOISE zones.
         """
-        from ensemble_engine import ensemble_predict, EnsembleDecision
+        from tradebot.models.ensemble_engine import ensemble_predict, EnsembleDecision
 
         model, X_test, _ = fixed_model_and_test_data
         probs = model.predict_proba(X_test)[:, 1]
@@ -525,7 +525,7 @@ class TestEnsembleIntegration:
         The ensemble direction must be one of: "BUY", "SELL", or None (HOLD).
         No other values are acceptable.
         """
-        from ensemble_engine import ensemble_predict
+        from tradebot.models.ensemble_engine import ensemble_predict
 
         model, X_test, _ = fixed_model_and_test_data
         probs = model.predict_proba(X_test)[:, 1]
@@ -559,7 +559,7 @@ class TestEnsembleIntegration:
         The EnsembleDecision object must store the original XGBoost probability
         unchanged in decision.xgb_prob for traceability and logging.
         """
-        from ensemble_engine import ensemble_predict
+        from tradebot.models.ensemble_engine import ensemble_predict
 
         model, X_test, _ = fixed_model_and_test_data
         probs = model.predict_proba(X_test)[:, 1]
